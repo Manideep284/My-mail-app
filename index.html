@@ -1,0 +1,1695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Gmail layout demo</title>
+
+<!-- iOS Home Screen app mode -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Gmail demo">
+<meta name="theme-color" content="#f8fafd" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131314" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,400;6..144,500;6..144,600;6..144,700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+
+<style>
+  /* ===== Material 3 / Gmail tokens ===== */
+  :root {
+    --primary: #0b57d0;
+    --on-primary: #ffffff;
+    --primary-container: #d3e3fd;
+    --on-primary-container: #041e49;
+    --surface: #f8fafd;
+    --surface-dim: #dfe3e8;
+    --surface-container: #eceff4;
+    --surface-container-high: #e6eaf0;
+    --surface-lowest: #ffffff;
+    --on-surface: #1f1f1f;
+    --on-surface-variant: #444746;
+    --outline: #747775;
+    --outline-variant: #c4c7c5;
+    --unread-card: #f0f4ff;
+    --star: #0b57d0;
+    --error: #b3261e;
+    --scrim: rgba(0,0,0,.32);
+    --search-bg: #eceff4;
+    --tab-active-bg: #d3e3fd;
+    --chat-card: #ffffff;
+    --chat-card-2: #f0f4f9;
+    --shadow: 0 1px 2px rgba(60,64,67,.10), 0 1px 3px 1px rgba(60,64,67,.06);
+    --shadow-lg: 0 4px 12px rgba(60,64,67,.18), 0 1px 3px rgba(60,64,67,.12);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --primary: #a8c7fa;
+      --on-primary: #062e6f;
+      --primary-container: #004a77;
+      --on-primary-container: #c2e7ff;
+      --surface: #1e1f20;
+      --surface-dim: #1e1f20;
+      --surface-container: #1e1f20;
+      --surface-container-high: #282a2c;
+      --surface-lowest: #131314;
+      --on-surface: #e3e3e3;
+      --on-surface-variant: #c4c7c5;
+      --outline: #8e918f;
+      --outline-variant: #303120;
+      --unread-card: #131314;
+      --star: #a8c7fa;
+      --error: #f2b8b5;
+      --search-bg: #37393b;
+      --tab-active-bg: #004a77;
+      --chat-card: #131314;
+      --chat-card-2: #1e1f20;
+      --shadow: none;
+      --shadow-lg: 0 4px 16px rgba(0,0,0,.5);
+    }
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; width:100%; overflow:hidden; overscroll-behavior-y:none; }
+  body {
+    position: fixed; inset: 0;
+    font-family: "Google Sans Flex", "Roboto", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji", sans-serif;
+    background: var(--surface);
+    color: var(--on-surface);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+    user-select: none; -webkit-user-select: none;
+    font-size: 14px;
+  }
+  button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+  input, textarea { font: inherit; color: var(--on-surface); user-select:text; -webkit-user-select:text; }
+  svg { display:block; }
+
+  /* The inbox is one natural scrolling surface. The search bar belongs to the
+     content, so it scrolls away exactly like Gmail instead of leaving a fixed
+     empty band above the messages. */
+  #app {
+    height: 100dvh; min-height: -webkit-fill-available;
+    overflow-x: hidden; overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    background: var(--surface-lowest);
+  }
+
+  /* ===== Top app bar (scrolls with the inbox) ===== */
+  .appbar {
+    /* In a Home Screen web app env(safe-area-inset-top) already covers the
+       status bar, so the search pill sits straight under it with Gmail's
+       8px rhythm instead of leaving a blank band. */
+    padding: calc(env(safe-area-inset-top) + 8px) 16px 8px;
+    background: var(--surface);
+    display: flex; align-items: center;
+    position: relative; z-index: 20;
+  }
+  .searchpill {
+    flex: 1; min-width: 0; height: 56px; display: flex; align-items: center; gap: 9px;
+    background: var(--search-bg); border-radius: 28px;
+    padding: 0 8px 0 8px;
+  }
+  .hamburger {
+    width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+    display: grid; place-items: center; color: #c4c7c5;
+    margin-left: 0;
+  }
+  .hamburger:active { background: #494c4e; }
+  .searchpill .mag { color: #c4c7c5; flex-shrink:0; display:none; }
+  .searchpill input {
+    flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
+    font-size: 16px; color: var(--on-surface); height: 100%;
+  }
+  .searchpill input::placeholder { color: #c4c7c5; opacity: 1; }
+  .avatar {
+    width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; margin-right: 4px;
+    background: linear-gradient(135deg, #7b1fa2, #512da8);
+    color: #fff; display: grid; place-items: center; font-weight: 500; font-size: 15px;
+    border: 2px solid var(--surface); position: relative;
+  }
+  button.avatar { padding: 0; }
+  .avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+  .appbar .avatar { width: 28px; height: 28px; margin: 0 0 0 2px; border: 0; transition: transform .12s; background: #896e65; }
+  .appbar .avatar::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; }
+  .appbar .avatar:active { transform: scale(.93); }
+
+  /* Category filtering remains available in search/folders; Gmail's inbox has no chip row. */
+  .chips { display:none; }
+  .chips::-webkit-scrollbar { display:none; }
+  .chip {
+    flex-shrink: 0; height: 34px; padding: 0 16px; border-radius: 10px;
+    font-size: 14px; font-weight: 500; color: var(--on-surface-variant);
+    display: flex; align-items: center; gap: 6px;
+    border: 1px solid var(--outline-variant);
+    transition: background .15s, color .15s;
+    white-space: nowrap;
+  }
+  .chip .ct { font-size: 12px; opacity: .8; }
+  .chip.active { background: var(--tab-active-bg); color: var(--on-primary-container); border-color: transparent; }
+
+  /* ===== Gmail flat inbox ===== */
+  #listWrap {
+    position: relative;
+    margin: 0;              /* the tray is full-bleed; the cards sit inset inside it */
+    padding-top: 0;
+    background: var(--surface);   /* lighter surface frames every card */
+  }
+  .inbox-title {
+    height: 47px; padding: 22px 6px 0 16px; background: transparent;
+    color: var(--on-surface-variant); font-size: 12px; line-height: 16px; font-weight: 400;
+  }
+  #listShell {
+    min-height: calc(100dvh - 47px);
+    border-radius: 0; overflow: visible; background: transparent;
+    transform: translateZ(0); -webkit-transform: translateZ(0);
+  }
+  #list { overflow: visible; padding: 0; }
+  /* Enough scrollable tail to clear the search header while retaining room
+     above the fixed bottom navigation. */
+  #list::after { content:""; display:block; height:calc(env(safe-area-inset-bottom) + 150px); }
+  .card {
+    position: relative;
+    background: var(--surface-lowest);
+    border-radius: 8px;              /* Gmail's gently rounded conversation cards */
+    margin: 0 8px;                   /* 8px grey gutter on each side, as in Gmail */
+    padding: 12px 0 0 16px;          /* avatar starts 16px inside the card */
+    min-height: 76.6667px;
+    height: 76.6667px;
+    display: flex; gap: 17px;        /* 16 + 40 + 17 => text at x 81 */
+    box-shadow: none;
+    overflow: visible;
+    border: 0;
+  }
+  /* only a hairline of surface between cards, as in the reference */
+  .card + .card { margin-top: 2px; height: 76.6667px; min-height: 76.6667px; }
+  .card.unread { background: var(--surface-lowest); }
+  /* a card carrying Gmail's reminder pill grows so the pill is fully visible */
+  #list .card.has-remind { height: auto !important; min-height: 76.6667px; padding-bottom: 14px;
+    align-items: flex-start; }
+  #list .card.has-remind .disc { margin-top: 4px; }
+  .card:active { filter: brightness(1.18); }
+
+  .disc { width: 40px; height: 40px; min-width: 40px; border-radius: 50%; flex-shrink: 0;
+    display:grid; place-items:center; color:#fff; font-weight:500; font-size:16px;
+    letter-spacing:.2px; overflow: hidden; background: #333; }
+  .card .disc { margin-top: 0; }
+  .disc img { width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: cover;
+    display: block; border-radius: 50%; }
+  .mhead .disc img { width: 40px; height: 40px; }
+  .cbody { flex:1; min-width:0; position: relative; padding-right: 0; }
+  .crow1 { display:flex; align-items:center; gap:4px; min-height: 16px; height: 16px; padding-right: 17px; }
+  .udot { width: 8px; height: 8px; border-radius: 50%; background: #8ab4f8; flex-shrink: 0; margin-left: 7px; display:inline-block; vertical-align: middle; }
+  .clip.attach .pdfbox { background: #d93025; color:#fff; font-size: 7.5px; font-weight: 700;
+    letter-spacing: .2px; padding: 2px 3px; border-radius: 3px; line-height: 1; }
+  .plusn { font-size: 12px; color: var(--on-surface-variant); margin-left: 8px; flex-shrink: 0; }
+  .remindrow { margin-top: 10px; }
+  .remindpill { display:inline-block; padding: 7px 16px; border-radius: 16px; background: #1f4b57;
+    color: #8fd6f0; font-size: 13px; font-weight: 500; }
+  .tcount { font-size: 11px; color: var(--on-surface-variant); margin-left: 5px; flex-shrink: 0; }
+  .from { font-size: 12px; font-weight: 500; color: var(--on-surface); flex:1; min-width:0;
+    line-height: 16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding-right: 2px; }
+  .card.unread .from { font-weight: 600; color: #e3e3e3; }
+  .time { font-size: 10px; color: var(--on-surface-variant); flex-shrink:0; font-weight: 400; line-height: 16px; white-space: nowrap; }
+  .card.unread .time { color: var(--on-surface-variant); font-weight: 400; }
+  .star { position: absolute; right: 16px; bottom: 13px; width: 20px; height: 20px;
+    color: #8e918f; padding: 0; margin: 0; display: grid; place-items: center;
+    border-radius: 50%; z-index: 2; }
+  .star::before { content:""; position:absolute; inset:-11px; }
+  .star svg { width: 18px; height: 18px; display:block; pointer-events:none; }
+  .star.on { color: var(--star); }
+  .star:active { transform: scale(1.18); }
+  .subj { font-size: 12.5px; line-height: 17px; margin-top: 1px; color: var(--on-surface); font-weight: 400;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding-right: 48px; }
+  .card.unread .subj { font-weight: 600; color: #e3e3e3; }
+  .prev { font-size: 12px; color: #c4c7c5; margin-top: 3px; line-height: 16px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding-right: 48px; }
+  .prev.unread { color: #c4c7c5; font-weight: 400; }
+  /* Gmail places labels/attachments on the metadata line instead of adding
+     another line below the snippet. This prevents clipping in fixed rows. */
+  .meta-row { display:flex; align-items:center; min-width:0; height:22px; margin-top:4px; padding-right:48px; }
+  .meta-row .prev { flex:1; min-width:0; margin:0 0 0 8px; line-height:16px; padding-right: 0; }
+  .clip { display:flex; align-items:center; gap:5px; width:fit-content; max-width:100%;
+    height:20px; margin:0; padding:0 7px;
+    font-size: 10px; font-weight:400; color: var(--on-surface-variant);
+    background: transparent; border: 1px solid var(--outline-variant);
+    border-radius: 5px; line-height:18px; white-space:nowrap; overflow:hidden; }
+  .clip.tag { max-width:min(100%, 190px); }
+  .clip.attach { height:22px; padding:0 8px 0 6px; gap:5px; border-radius:7px;
+    background:var(--surface-container); border-color:transparent;
+    color:var(--on-surface); font-size:10.5px; line-height:20px; }
+  .clip span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .clip .clip-icon { flex-shrink:0; width:13px; height:13px; color:var(--on-surface-variant); }
+
+  .empty { text-align:center; color: var(--on-surface-variant); padding: 90px 24px; font-size: 15px; }
+  .empty .big { font-size: 52px; margin-bottom: 14px; }
+  .empty .t { font-size: 17px; font-weight: 500; color: var(--on-surface); margin-bottom: 6px; }
+
+  /* ===== Gmail bottom navigation and compose ===== */
+  .navbar { position:fixed; left:0; right:0; bottom:0; z-index:30;
+    display:flex; justify-content:space-around; align-items:flex-start;
+    height: calc(env(safe-area-inset-bottom) + 82px);
+    padding: 15px 2px calc(env(safe-area-inset-bottom) + 2px);
+    background: var(--surface-container);
+    border-top: 0;
+  }
+  .navitem { display:flex; flex-direction:column; align-items:center; gap: 4px; flex:1;
+    font-size: 11px; font-weight: 500; color: #c4c7c5; padding: 0; line-height: 14px; }
+  .navitem .pill { position:relative; width: 63px; height: 32px; border-radius: 18px; display:grid; place-items:center;
+    transition: background .18s; }
+  .navitem.active { color: #e3e3e3; font-weight: 500; }
+  .navitem.active .pill { background: #004a77; color: #c2e7ff; }
+  .navitem .badge { position:absolute; top:-6px; right:2px; background: #a8c7fa; color:#083f98;
+    font-size: 11px; font-weight: 600; min-width: 26px; height: 18px; border-radius: 10px;
+    display:grid; place-items:center; padding: 0 5px; border: 0; line-height: 1;
+  }
+  @media (prefers-color-scheme: dark) { .navitem .badge { color:#083f98; } }
+
+  .fab {
+    position: fixed;
+    right: 24px; left: auto;
+    bottom: calc(env(safe-area-inset-bottom) + 96px);
+    z-index: 31;
+    width: 122px; height: 56px;
+    padding: 0 16px;
+    border-radius: 16px;
+    background: #083f98; color: #d3e3fd;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    font-size: 14px; font-weight: 500; letter-spacing: 0;
+    box-shadow: none;
+    transition: transform .12s, border-radius .2s;
+  }
+  .fab svg { width: 20px; height: 20px; flex-shrink: 0; }
+  .fab:active { transform: scale(.97); }
+
+  /* ===== Detail view (Gmail conversation) ===== */
+  .view { position:fixed; inset:0; background: var(--surface); z-index:50; display:flex; flex-direction:column;
+    transform: translateX(100%); transition: transform .28s cubic-bezier(.32,.72,0,1); }
+  .view.open { transform: translateX(0); }
+  /* ---------- Contact / sender card ---------- */
+  .contactview { background: var(--surface); }
+  .contactview [hidden] { display: none !important; }
+  .contact-scroll { flex: 1 1 auto; overflow-y: auto; padding: 6px 0 calc(env(safe-area-inset-bottom) + 24px); }
+  .c-hero { display: flex; flex-direction: column; align-items: center; padding: 18px 24px 0; }
+  .c-avatar { position: relative; width: 104px; height: 104px; }
+  .c-avatar .disc { width: 104px; height: 104px; border-radius: 50%; font-size: 44px; font-weight: 400; }
+  .c-avatar .disc img { border-radius: 50%; }
+  .c-badge { position: absolute; right: -2px; bottom: 2px; width: 34px; height: 34px; border-radius: 50%;
+    background: #aecbfa; color: #174ea6; display: grid; place-items: center;
+    box-shadow: 0 0 0 3px var(--surface); }
+  .c-name { margin-top: 16px; font-size: 21px; font-weight: 500; color: var(--on-surface);
+    text-align: center; line-height: 1.3; }
+  .c-sub { margin-top: 6px; font-size: 13.5px; font-weight: 600; letter-spacing: .3px;
+    color: var(--on-surface-variant); text-transform: uppercase; text-align: center; }
+  .c-actions { display: flex; gap: 26px; justify-content: center; margin: 18px 0 4px; }
+  .c-actions button { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--surface-container-high); color: var(--on-surface); }
+  .c-actions button.primary { background: #0b57a4; color: #d6e4ff; }
+  .c-actions button:disabled { opacity: .55; }
+  .c-actions button:active:not(:disabled) { filter: brightness(1.15); }
+  .c-card { margin: 20px 12px 0; background: #2b2c2e; border-radius: 16px; }
+  .c-row { display: flex; align-items: center; gap: 16px; padding: 18px 18px; min-height: 62px;
+    color: var(--on-surface); font-size: 15.5px; }
+  .c-row + .c-row { border-top: 1px solid rgba(255,255,255,.06); }
+  .c-row svg { flex-shrink: 0; color: var(--on-surface-variant); }
+  .c-row .val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .c-head { margin: 24px 12px 0; padding: 16px 18px 12px; font-size: 13px; font-weight: 700;
+    letter-spacing: .2px; color: var(--on-surface-variant); background: #2b2c2e;
+    border-radius: 16px 16px 0 0; text-align: left; }
+  .c-item { display: flex; align-items: center; gap: 16px; margin: 0 12px 2px; padding: 13px 18px;
+    background: #2b2c2e; border-radius: 2px; color: var(--on-surface); text-align: left;
+    width: calc(100% - 24px); }
+  .c-item:active { filter: brightness(1.2); }
+  .c-item:last-of-type { border-radius: 2px 2px 16px 16px; }
+  .c-item .gicon { width: 28px; height: 28px; flex-shrink: 0; }
+  .c-item .txt { flex: 1; min-width: 0; }
+  .c-item .t { font-size: 15.5px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .c-item .d { font-size: 12.5px; color: var(--on-surface-variant); margin-top: 3px; }
+  .c-see { margin: 2px 12px 0; padding: 15px; text-align: center; background: #2b2c2e;
+    border-radius: 2px 2px 16px 16px; color: var(--on-surface); font-size: 14.5px;
+    font-weight: 500; width: calc(100% - 24px); }
+  .c-see:active { filter: brightness(1.2); }
+
+  .dnav { display:flex; align-items:center; justify-content:space-between;
+    padding: calc(env(safe-area-inset-top) + 2px) 12px 4px; gap: 6px; }
+  .dnav .left, .dnav .right { display:flex; align-items:center; }
+  #backBtn { background: var(--surface-container-high); color: var(--on-surface); }
+  #backBtn:active { background: rgba(127,127,127,.3); }
+  .iconbtn { width: 46px; height: 46px; border-radius: 50%; display:grid; place-items:center;
+    color: var(--on-surface-variant); flex-shrink:0; }
+  .iconbtn:active { background: var(--surface-container-high); }
+  /* Gmail wraps the top-right actions in a soft pill */
+  .dnav-pill { display:flex; align-items:center; gap: 0; padding: 0 8px; height: 46px;
+    border-radius: 23px; background: var(--surface-container-high); }
+  .dnav-pill .iconbtn { width: 42px; height: 42px; color: var(--on-surface); }
+  .dnav-pill .iconbtn:active { background: rgba(127,127,127,.22); }
+  #detailBody { flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding: 0 16px 26px;
+    user-select:text; -webkit-user-select:text; }
+
+  .dhead-row { display:flex; align-items:flex-start; gap: 8px; padding: 6px 4px 14px; }
+  .dsubject { flex:1; min-width:0; font-size: 20.5px; font-weight: 500; line-height: 1.36;
+    margin: 0; color: var(--on-surface); overflow-wrap: anywhere; }
+  .dstar { width: 40px; height: 40px; flex-shrink:0; display:grid; place-items:center;
+    color: var(--on-surface-variant); margin-top: 2px; }
+  .dstar svg { width: 22px; height: 22px; }
+  .dtag { display:inline-block; font-size: 11.5px; font-weight: 600; color: #cfe0ff;
+    background: #1c419a; border-radius: 5px; padding: 3px 8px; margin-left: 6px;
+    vertical-align: 3px; letter-spacing: .2px; }
+
+  /* "Summarise this email" card */
+  .summarise { width: 100%; display:flex; align-items:center; gap: 14px; text-align:left;
+    padding: 16px 18px; border-radius: 16px; margin-bottom: 14px; font-size: 14.5px; font-weight: 500;
+    background: var(--chat-card); color: var(--on-surface); }
+  .summarise:active { filter: brightness(1.12); }
+  .summarise svg { flex-shrink: 0; color: var(--on-surface-variant); }
+
+  /* Message cards */
+  .msg { background: var(--chat-card); border-radius: 14px; padding: 12px 14px;
+    margin-bottom: 10px; }
+  .mhead { display:flex; align-items:center; gap: 10px; }
+  .mhead .disc { width: 40px; height: 40px; font-size: 15px; }
+  .mhead .meta { flex: 1; min-width: 0; }
+  .mhead .nm { display:flex; align-items:baseline; gap: 7px; font-size: 13px;
+    line-height: 18px; font-weight: 500; color: var(--on-surface); min-width: 0; }
+  .mhead .nm .sender { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mhead .nm .time { font-size: 11.5px; line-height: 18px; font-weight: 400;
+    color: var(--on-surface-variant); flex-shrink: 0; }
+  .mhead .sub { display:flex; align-items:center; gap: 4px; font-size: 13px;
+    color: var(--on-surface-variant); margin-top: 3px; min-width: 0; }
+  .mhead .sub .who { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mact { display:flex; align-items:center; gap: 15px; flex-shrink: 0; margin-left: 2px; margin-right: -3px; }
+  /* Gmail keeps the expand chevron inline at the end of the "to ..." line */
+  .subrow { display:flex; align-items:center; gap: 1px; padding-left: 50px; margin-top: 0; height: 18px; }
+  .subrow .who { flex: 0 1 auto; min-width: 0; font-size: 11.5px; line-height: 18px;
+    color: var(--on-surface-variant); white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; text-align: left; }
+  .subrow .toggle-btn { width: 18px; height: 18px; margin-left: 1px; display:grid; place-items:center;
+    color: var(--on-surface-variant); flex-shrink: 0; }
+  .subrow .toggle-btn svg { width: 14px; height: 14px; }
+  .mact button { width: 30px; height: 32px; border-radius: 50%; display:grid; place-items:center;
+    color: var(--on-surface); flex-shrink: 0; }
+  .mact button:active { background: rgba(127,127,127,.2); }
+  .mact .toggle { transition: transform .2s; color: var(--on-surface-variant); }
+  .mact .toggle.open { transform: rotate(180deg); }
+
+  /* Expanded From / To / cc / Date block */
+  .mdetails { margin: 12px 0 4px; padding: 16px 14px 14px; border-radius: 14px;
+    background: var(--chat-card-2); font-size: 13.5px; }
+  .drow { display:flex; gap: 10px; margin-bottom: 18px; }
+  .drow:last-child { margin-bottom: 0; }
+  .drow .lbl { width: 42px; flex-shrink: 0; font-weight: 600; color: var(--on-surface-variant); font-size: 13px; }
+  .drow .val { flex: 1; min-width: 0; color: var(--on-surface); line-height: 1.5; }
+  .drow .val .n { font-weight: 600; color: var(--on-surface); }
+  .drow .val .e { color: var(--on-surface-variant); overflow-wrap: anywhere; }
+  .drow .val .rcpt + .rcpt { margin-top: 10px; }
+  .drow .val .e { margin-top: 2px; }
+  .enc { display:flex; gap: 12px; margin-top: 18px; }
+  .enc .lock { width: 44px; flex-shrink:0; display:flex; justify-content:flex-start; }
+  .enc { align-items: flex-start; }
+  .enc .txt { font-size: 13.5px; color: var(--on-surface); line-height: 1.55; }
+  .enc .txt span { display: block; }
+  .enc .txt a { display: block; margin-top: 1px; color: #a8c7fa; text-decoration: none; }
+
+  #detailBody .content { font-size: 15px; line-height: 1.62; color: var(--on-surface);
+    white-space: pre-wrap; overflow-wrap: anywhere;
+    font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial,
+      "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji", sans-serif; }
+  .msg .content { padding: 14px 2px 6px; }
+  .dattach { display:flex; align-items:center; gap: 12px; margin-top: 16px; padding: 14px;
+    background: var(--surface-container); border-radius: 14px; font-size: 14px; font-weight:500; }
+  .dattach .fi { width: 40px; height: 40px; border-radius: 10px; background: var(--error); color:#fff;
+    display:grid; place-items:center; font-size: 11px; font-weight: 700; }
+  body.av-open, html.av-open { overflow: hidden !important; }
+  .dmock { display:block; width: 100%; margin: 8px 0 6px; border-radius: 10px; }
+  /* Gmail attachment preview: single picture tile + tap to enlarge */
+  .dattach-wrap { margin-top: 18px; }
+  .dattach-title { font-size: 15px; font-weight: 500; color: var(--on-surface-variant); margin-bottom: 10px; }
+  .att-strip { display:flex; gap: 10px; flex-wrap: wrap; }
+  .att-tile { width: 168px; max-width: 46%; border-radius: 12px; overflow: hidden; background: #5f6368;
+    border: 0; padding: 0; text-align: left; color:#fff; display:block; }
+  .att-tile img { display:block; width: 100%; height: 118px; object-fit: cover; object-position: top left; background:#fff; }
+  .att-tile .nm { display:block; padding: 10px 12px; font-size: 13.5px; font-weight: 500;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* full-screen image viewer (matches Gmail's attachment viewer) */
+  .att-viewer[hidden] { display: none !important; }
+  .att-viewer { position: fixed; inset: 0; z-index: 60; background: #000; display: flex;
+    flex-direction: column; animation: attIn .16s ease-out; }
+  @keyframes attIn { from { opacity: .4 } to { opacity: 1 } }
+  .att-viewer .av-bar { flex: 0 0 auto; display: flex; align-items: center; gap: 10px;
+    padding: calc(env(safe-area-inset-top) + 6px) 14px 6px; min-height: 60px; }
+  .att-viewer .av-x { width: 44px; height: 44px; flex: 0 0 auto; border-radius: 22px; display: grid;
+    place-items: center; color: #e3e3e3; background: none; border: 0; }
+  .att-viewer .av-title { flex: 1 1 auto; text-align: center; font-size: 17px; font-weight: 500;
+    color: #e3e3e3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; }
+  .att-viewer .av-spacer { width: 44px; flex: 0 0 auto; }
+  .att-viewer .av-stage { flex: 1 1 auto; display: flex; align-items: center; justify-content: center;
+    overflow: hidden; padding: 4px 0; touch-action: none; position: relative; }
+  .att-viewer .av-stage img { max-width: 100%; max-height: 100%; width: auto; height: auto;
+    object-fit: contain; display: block; margin: auto; transform-origin: center center;
+    transition: transform .12s ease-out; will-change: transform; -webkit-user-select: none; user-select: none; }
+  .att-viewer .av-stage img.dragging { transition: none; }
+  .att-viewer .av-zoom { position: absolute; right: 14px; bottom: 10px; background: rgba(32,33,36,.86);
+    color: #e3e3e3; font-size: 12.5px; font-weight: 600; padding: 5px 10px; border-radius: 12px;
+    opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .att-viewer .av-zoom.show { opacity: 1; }
+  .att-viewer .av-actions { flex: 0 0 auto; display: flex; justify-content: space-around;
+    align-items: flex-start; gap: 4px; padding: 14px 10px calc(env(safe-area-inset-bottom) + 20px);
+    background: #000; }
+  .att-viewer .av-actions button { background: none; border: 0; color: #e3e3e3; display: flex;
+    flex-direction: column; align-items: center; gap: 12px; font-size: 15px; font-weight: 500;
+    min-width: 84px; padding: 4px 6px; font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; }
+  .att-viewer .av-actions button:active { opacity: .7; }
+  .dattach.legacy { display:none; }
+
+  /* Gmail action bar: circular reply + two wide pills */
+  .actions { display:flex; align-items:center; gap: 8px;
+    padding: 10px 12px calc(env(safe-area-inset-bottom) + 12px); background: var(--surface); }
+  .actions button { display:flex; align-items:center; justify-content:center; gap: 10px;
+    background: #88c4f3; color: #113252; font-weight: 600; }
+  .actions button:active { filter: brightness(.95); }
+  .actions .round { width: 46px; height: 46px; border-radius: 23px; flex-shrink: 0; }
+  .actions .wide { flex: 1; min-width: 0; height: 46px; border-radius: 23px; font-size: 14.5px; }
+  .actions .wide span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ===== Compose sheet ===== */
+  .sheet { position:fixed; inset:0; background: var(--surface); z-index:60; display:flex; flex-direction:column;
+    transform: translateY(100%); transition: transform .32s cubic-bezier(.32,.72,0,1); }
+  .sheet.open { transform: translateY(0); }
+  .sheet .dnav { border-bottom: 1px solid var(--outline-variant); }
+  .sheet h2 { font-size: 17px; font-weight: 500; flex:1; }
+  .field { padding: 13px 18px; border-bottom: 1px solid var(--outline-variant); font-size: 16px; display:flex; gap: 12px;
+    align-items:center; }
+  .field span { color: var(--on-surface-variant); width: 58px; flex-shrink:0; font-size: 15px; }
+  .field input { flex:1; min-width:0; border:0; outline:0; background:transparent; font-size:16px; }
+  #cBody { flex:1; border:0; outline:0; background:transparent; padding: 18px; font-size:16px; line-height:1.6; resize:none;
+    font-family: "Roboto", -apple-system, sans-serif; }
+  .sendbtn { color: var(--primary); font-weight: 700; font-size: 15px; padding: 8px 14px; border-radius: 20px; }
+  .sendbtn:disabled { opacity: .35; }
+
+  /* ===== Drawer ===== */
+  .scrim { position:fixed; inset:0; background: var(--scrim); z-index:70; opacity:0; pointer-events:none; transition: opacity .25s; }
+  .scrim.open { opacity:1; pointer-events:auto; }
+  .drawer { position:fixed; top:0; bottom:0; left:0; width: 82%; max-width: 340px; z-index:71;
+    background: var(--surface); transform: translateX(-100%); transition: transform .28s cubic-bezier(.32,.72,0,1);
+    display:flex; flex-direction:column; border-radius: 0 20px 20px 0; overflow:hidden; }
+  .drawer.open { transform: translateX(0); }
+  .drawer .dhead { padding: calc(env(safe-area-inset-top) + 18px) 20px 16px; font-size: 20px; font-weight: 500;
+    color: #d93025; display:flex; align-items:center; gap: 10px; }
+  .drawer .dhead .gm { font-weight: 700; letter-spacing: -.5px; }
+  .dlist { flex:1; overflow-y:auto; padding: 0 10px 20px; }
+  .ditem { display:flex; align-items:center; gap: 18px; padding: 0 16px; height: 50px; border-radius: 26px;
+    font-size: 14.5px; font-weight: 500; color: var(--on-surface-variant); }
+  .ditem .cnt { margin-left:auto; font-size: 13px; }
+  .ditem.active { background: #fce8e6; color: #d93025; }
+  @media (prefers-color-scheme: dark) { .ditem.active { background:#4a2320; color:#f6aea9; } }
+  .dsep { height:1px; background: var(--outline-variant); margin: 10px 16px; }
+
+  /* ===== Toast ===== */
+  #toast { position:fixed; left:50%; bottom: calc(env(safe-area-inset-bottom) + 170px); transform: translateX(-50%) translateY(16px);
+    background: #323232; color:#fff; padding: 12px 22px; border-radius: 10px; font-size: 14px;
+    opacity:0; pointer-events:none; transition: all .25s; z-index:100; white-space:nowrap; box-shadow: var(--shadow-lg); }
+  #toast.show { opacity:1; transform: translateX(-50%) translateY(0); }
+
+  #installHint { position:fixed; left:12px; right:12px; bottom: calc(env(safe-area-inset-bottom) + 76px);
+    background: var(--surface-lowest); border:1px solid var(--outline-variant); border-radius:16px; padding:12px 40px 12px 14px;
+    box-shadow: var(--shadow-lg); z-index:40; font-size:13px; line-height:1.45; display:none; bottom: calc(env(safe-area-inset-bottom) + 164px);
+    animation: hintIn .35s cubic-bezier(.32,.72,0,1); }
+  @keyframes hintIn { from { opacity:0; transform: translateY(12px); } to { opacity:1; transform: translateY(0); } }
+  #installHint b { color: var(--primary); }
+  #installHint .x { position:absolute; top:6px; right:10px; color: var(--on-surface-variant); font-size:22px; padding:4px 8px; }
+
+  /* pull-to-refresh */
+  #ptr { height:0; overflow:hidden; display:flex; align-items:center; justify-content:center; color: var(--primary); }
+  #ptr .spin { width: 22px; height: 22px; border: 2.5px solid var(--outline-variant); border-top-color: var(--primary);
+    border-radius: 50%; }
+  #ptr.loading .spin { animation: sp .7s linear infinite; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+
+  /* ===== Gmail account page ===== */
+  .account-view {
+    --acct-bg: #f0f4f9;
+    --acct-card: #ffffff;
+    --acct-text: #1f1f1f;
+    --acct-subtle: #444746;
+    --acct-status: #f8fafd;
+    --acct-icon-bg: #e4e7ec;
+    position: fixed; inset: 0; z-index: 80; overflow: hidden;
+    background: var(--acct-bg); color: var(--acct-text);
+    display: flex; flex-direction: column;
+    transform: translateY(100%); visibility: hidden;
+    transition: transform .32s cubic-bezier(.32,.72,0,1), visibility 0s linear .32s;
+  }
+  .account-view.open {
+    transform: translateY(0); visibility: visible;
+    transition: transform .32s cubic-bezier(.32,.72,0,1), visibility 0s;
+  }
+  @media (prefers-color-scheme: dark) {
+    .account-view {
+      --acct-bg: #282a2c;
+      --acct-card: #1b1b1b;
+      --acct-text: #e3e3e3;
+      --acct-subtle: #c4c7c5;
+      --acct-status: #0f1010;
+      --acct-icon-bg: #333537;
+    }
+  }
+  .account-top { flex-shrink: 0; padding-top: env(safe-area-inset-top); background: var(--acct-status); }
+  .account-top-inner {
+    height: 61px; padding: 15px 18px 0; background: var(--acct-bg);
+    display: flex; align-items: flex-start; justify-content: flex-end;
+  }
+  .account-done {
+    min-width: 56px; min-height: 44px; padding: 8px 0 8px 18px;
+    color: var(--primary); font-size: 15.5px; font-weight: 600; text-align: right;
+  }
+  .account-scroll {
+    flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: 0 16px 22px;
+  }
+  .account-card { background: var(--acct-card); border-radius: 24px; }
+  .account-profile-card { overflow: hidden; }
+  .account-profile {
+    min-height: 80px; padding: 12px;
+    display: flex; align-items: flex-start; flex-wrap: wrap; gap: 20px;
+  }
+  .account-profile .avatar {
+    width: 56px; height: 56px; min-width: 56px; margin: 0; border: 0; font-size: 23px;
+  }
+  .account-identity {
+    flex: 1; min-width: 0; padding: 1px 0 0; text-align: left;
+    display: block; align-self: flex-start;
+  }
+  .account-identity:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 8px; }
+  /* Gmail wraps the identity onto its own row under the avatar row; the full
+     name and address are always visible at full size, never ellipsised. */
+  .account-identity { flex: 1 0 100%; order: 3; padding: 14px 2px 2px; align-self: stretch; }
+  .account-name {
+    display: block; color: var(--acct-text); font-size: 21px; line-height: 27px; font-weight: 500;
+    white-space: normal; overflow-wrap: anywhere;
+  }
+  .account-email {
+    display: block; color: var(--acct-text); font-size: 16px; line-height: 22px; margin-top: 6px;
+    white-space: normal; overflow-wrap: anywhere;
+  }
+  .account-identity.expanded .account-name,
+  .account-identity.expanded .account-email {
+    white-space: normal; overflow: visible; text-overflow: clip;
+    overflow-wrap: anywhere; word-break: break-word;
+  }
+  .account-tools {
+    width: 52px; min-height: 40px;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-shrink: 0; padding-top: 3px;
+  }
+  .account-more {
+    width: 16px; height: 44px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .account-more i { width: 3px; height: 3px; border-radius: 50%; background: var(--acct-text); }
+  .account-expand {
+    width: 24px; height: 40px; border-radius: 14px; background: var(--acct-icon-bg);
+    color: var(--acct-text); display: grid; place-items: center;
+    transition: transform .2s;
+  }
+  .account-expand.open { transform: rotate(180deg); }
+  .account-switcher { max-height: 0; overflow: hidden; transition: max-height .25s ease; }
+  .account-switcher.open { max-height: 150px; }
+  .account-switcher-inner { margin: 0 8px; padding: 5px 8px 12px; border-top: 1px solid var(--outline-variant); }
+  .switcher-action {
+    width: 100%; min-height: 44px; padding: 8px 10px; border-radius: 12px;
+    display: flex; align-items: center; gap: 12px; text-align: left;
+    color: var(--acct-text); font-size: 14px;
+  }
+  .switcher-action:active { background: var(--surface-container-high); }
+  .switcher-action svg { flex-shrink: 0; color: var(--acct-subtle); }
+  .account-action-card {
+    width: 100%; min-height: 54px; margin-top: 15px; padding: 0 16px;
+    display: flex; align-items: center; gap: 13px;
+    color: var(--acct-text); text-decoration: none; text-align: left;
+    font-size: 14.5px; font-weight: 400;
+  }
+  .account-action-card:active { filter: brightness(.95); }
+  .account-g-icon { width: 18px; height: 18px; flex-shrink: 0; }
+  .recommended-wrap { margin-top: 13px; overflow: hidden; }
+  .recommended-wrap .account-action-card { margin-top: 0; }
+  .recommended-body { max-height: 0; overflow: hidden; transition: max-height .25s ease; }
+  .recommended-body.open { max-height: 100px; }
+  .recommendation {
+    margin: 0 16px; padding: 13px 0 16px 31px; border-top: 1px solid var(--outline-variant);
+    color: var(--acct-subtle); font-size: 13px; line-height: 1.45;
+  }
+  .account-footer {
+    flex-shrink: 0; padding: 18px 16px env(safe-area-inset-bottom);
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    color: var(--acct-text); font-size: 12.5px;
+  }
+  .account-footer a { color: inherit; text-decoration: none; min-height: 32px; display: flex; align-items: center; }
+  .account-footer .dot { width: 3px; height: 3px; border-radius: 50%; background: currentColor; }
+
+  .demo-indicator { position:fixed; top:env(safe-area-inset-top, 0px); left:50%; transform:translateX(-50%); z-index:9999; pointer-events:none; font:600 10px/12px Arial,sans-serif; color:var(--on-surface-variant); background:var(--surface); padding:0 5px; border-radius:0 0 4px 4px; white-space:nowrap; }
+</style>
+</head>
+<body>
+<div class="demo-indicator">OFFLINE DEMO · SAMPLE MAIL</div>
+<div id="app">
+  <div class="appbar">
+    <div class="searchpill">
+      <button class="hamburger" id="menuBtn" aria-label="Menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+      </button>
+      <input id="search" type="search" placeholder="Search in mail" autocomplete="off" enterkeyhint="search">
+      <button class="avatar" id="avatar" aria-label="Local demo account: G. Manideep" aria-haspopup="dialog" aria-expanded="false">
+        <img src="icons/profile-avatar-plain.png" alt="">
+      </button>
+    </div>
+  </div>
+
+  <div class="chips" id="chips"></div>
+  <div id="listWrap">
+    <div class="inbox-title" id="inboxTitle">Inbox · Sample data</div>
+    <div id="listShell">
+      <div id="ptr"><div class="spin"></div></div>
+      <div id="list"></div>
+    </div>
+  </div>
+
+  <div class="navbar">
+    <button class="navitem active" id="tabMail">
+      <span class="pill">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="14" rx="2.5"></rect><path d="m4 7 8 6 8-6"></path></svg>
+        <span class="badge" id="mailBadge">+66</span>
+      </span>Mail
+    </button>
+    <button class="navitem" id="tabChat">
+      <span class="pill">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 11.5a8 8 0 0 1-8 8 8.5 8.5 0 0 1-3.8-.9L3 20l1.4-5.2A8 8 0 1 1 20 11.5Z"></path></svg>
+      </span>Chat
+    </button>
+    <button class="navitem" id="tabMeet">
+      <span class="pill">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="6" width="12" height="12" rx="3"></rect><path d="m15 10 6-3v10l-6-3"></path></svg>
+      </span>Meet
+    </button>
+  </div>
+
+  <button class="fab" id="composeBtn">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"></path></svg>
+    Compose
+  </button>
+</div>
+
+<!-- Detail -->
+<div class="view" id="detail">
+  <div class="dnav">
+    <div class="left">
+      <button class="iconbtn" id="backBtn" aria-label="Back">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m14 6-6 6 6 6"></path></svg>
+      </button>
+    </div>
+    <div class="right dnav-pill">
+      <button class="iconbtn" id="archBtn" aria-label="Archive"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="4" rx="1"></rect><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"></path></svg></button>
+      <button class="iconbtn" id="delBtn" aria-label="Delete"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m2 0v13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V7"></path></svg></button>
+      <button class="iconbtn" id="unreadBtn" aria-label="Mark unread"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2.5"></rect><path d="m4 7 8 6 8-6"></path></svg></button>
+      <button class="iconbtn" id="moreBtn" aria-label="More"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
+    </div>
+  </div>
+  <div id="detailBody"></div>
+  <div class="actions">
+    <button class="round" id="replyOnlyBtn" aria-label="Reply"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17 3 12l6-5v3c7 0 10 3 12 7-2-3-5-4-12-4v3Z"></path></svg></button>
+    <button class="wide" id="replyBtn"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 17 2 12l6-5v3c7 0 10 3 12 7-2-3-5-4-12-4v3Z"></path><path d="M13 17l6-5-6-5"></path></svg><span>Reply all</span></button>
+    <button class="wide" id="fwdBtn"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 17 6-5-6-5v3c-7 0-10 3-12 7 2-3 5-4 12-4v3Z"></path></svg><span>Forward</span></button>
+    <button class="round" id="reactBtn" aria-label="Add reaction"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"></path><path d="M9 9.5h.01M15 9.5h.01"></path></svg></button>
+  </div>
+</div>
+
+<!-- Contact / sender card (opened by tapping an avatar) -->
+<div class="view contactview" id="contact">
+  <div class="dnav">
+    <div class="left">
+      <button class="iconbtn" id="cBackBtn" aria-label="Back">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m14 6-6 6 6 6"></path></svg>
+      </button>
+    </div>
+    <div class="right dnav-pill" id="cNavRight">
+      <button class="iconbtn" id="cAddBtn" aria-label="Add to contacts">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"></circle><path d="M3.5 19a5.5 5.5 0 0 1 11 0"></path><path d="M17.5 8v6M14.5 11h6"></path></svg>
+      </button>
+      <button class="iconbtn" id="cEditBtn" aria-label="Edit contact" hidden>
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"></path></svg>
+      </button>
+      <button class="iconbtn" id="cMoreBtn" aria-label="More">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg>
+      </button>
+    </div>
+  </div>
+  <div class="contact-scroll" id="contactBody"></div>
+</div>
+
+<!-- Compose -->
+<div class="sheet" id="compose">
+  <div class="dnav">
+    <button class="iconbtn" id="cancelBtn" aria-label="Close"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+    <h2>Compose</h2>
+    <button class="sendbtn" id="sendBtn" disabled>Send</button>
+  </div>
+  <div class="field"><span>From</span><div class="avatar" style="width:26px;height:26px;font-size:12px;margin:0"><img src="icons/profile-avatar.png" alt=""></div><span style="flex:1;width:auto;color:var(--on-surface)">manideep.24bce7730@vitapstudent.ac.in</span></div>
+  <div class="field"><span>To</span><input id="cTo" type="email" placeholder="Recipients" autocomplete="off"></div>
+  <div class="field"><span>Subject</span><input id="cSub" type="text" placeholder="Subject" autocomplete="off"></div>
+  <textarea id="cBody" placeholder="Compose email"></textarea>
+</div>
+
+<!-- Drawer -->
+<div class="scrim" id="scrim"></div>
+<div class="drawer" id="drawer">
+  <div class="dhead"><span class="gm">Gmail demo</span></div>
+  <div class="dlist" id="dlist"></div>
+</div>
+
+<!-- Gmail account page -->
+<div class="account-view" id="accountView" role="dialog" aria-modal="true" aria-label="Google Account" aria-hidden="true">
+  <div class="account-top">
+    <div class="account-top-inner">
+      <button class="account-done" id="accountDone">Done</button>
+    </div>
+  </div>
+  <div class="account-scroll">
+    <section class="account-card account-profile-card" aria-label="Local demo profile — not signed in">
+      <div class="account-profile">
+        <div class="avatar"><img src="icons/profile-avatar.png" alt=""></div>
+        <button class="account-identity" id="accountIdentity" type="button" aria-expanded="false" aria-label="Show full account details">
+          <span class="account-name">G. Manideep</span>
+          <span class="account-email">manideep.24bce7730@vitapstudent.ac.in</span>
+        </button>
+        <div class="account-tools">
+          <button class="account-more" id="accountMore" aria-label="Account options">
+            <i></i><i></i><i></i>
+          </button>
+          <button class="account-expand" id="accountExpand" aria-label="Show account list" aria-expanded="false" aria-controls="accountSwitcher">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg>
+          </button>
+        </div>
+      </div>
+      <div class="account-switcher" id="accountSwitcher">
+        <div class="account-switcher-inner">
+          <a class="switcher-action" href="https://accounts.google.com/AddSession?continue=https%3A%2F%2Fmyaccount.google.com%2F" target="_blank" rel="noopener">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"></circle><path d="M4.5 21a7.5 7.5 0 0 1 15 0"></path><path d="M19 3v4m-2-2h4"></path></svg>
+            Add another account
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <a class="account-card account-action-card" href="https://myaccount.google.com/" target="_blank" rel="noopener">
+      <svg class="account-g-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.23c0-.68-.06-1.36-.19-2.02H12v3.83h5.38a4.6 4.6 0 0 1-2 3.02v2.48h3.23c1.9-1.74 2.99-4.31 2.99-7.31Z"></path><path fill="#34A853" d="M12 22c2.7 0 4.98-.9 6.63-2.43l-3.24-2.48c-.9.6-2.05.96-3.39.96-2.61 0-4.82-1.76-5.61-4.13H3.06v2.56A10 10 0 0 0 12 22Z"></path><path fill="#FBBC05" d="M6.39 13.92A6.02 6.02 0 0 1 6.07 12c0-.67.11-1.32.32-1.92V7.52H3.06A10 10 0 0 0 2 12c0 1.61.39 3.14 1.06 4.48l3.33-2.56Z"></path><path fill="#EA4335" d="M12 5.95c1.47 0 2.79.51 3.83 1.5l2.87-2.87C16.97 2.99 14.7 2 12 2a10 10 0 0 0-8.94 5.52l3.33 2.56C7.18 7.71 9.39 5.95 12 5.95Z"></path></svg>
+      Manage your Google Account
+    </a>
+
+    <section class="account-card recommended-wrap">
+      <button class="account-action-card" id="recommendedBtn" aria-expanded="false" aria-controls="recommendedBody">
+        <svg class="account-g-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#FBBC05" d="M12 2a7 7 0 0 0-3.76 12.96c.52.38.82.94.82 1.54v.5h5.88v-.5c0-.6.3-1.16.82-1.54A7 7 0 0 0 12 2Z"></path><path fill="#FBBC05" d="M9 19h6v1H9zm1 2h4v1h-4z"></path><rect x="9.2" y="13" width="1.6" height="3.4" rx=".8" fill="#5F6368"></rect><rect x="13.2" y="13" width="1.6" height="3.4" rx=".8" fill="#5F6368"></rect></svg>
+        Recommended actions
+      </button>
+      <div class="recommended-body" id="recommendedBody">
+        <div class="recommendation">
+          <a href="https://myaccount.google.com/security-checkup" target="_blank" rel="noopener" style="color:var(--primary);text-decoration:none">Review your account security</a>
+        </div>
+      </div>
+    </section>
+  </div>
+  <footer class="account-footer">
+    <a href="https://policies.google.com/privacy?hl=en" target="_blank" rel="noopener">Privacy Policy</a>
+    <span class="dot"></span>
+    <a href="https://policies.google.com/terms?hl=en" target="_blank" rel="noopener">Terms of Service</a>
+  </footer>
+</div>
+
+<div id="installHint">
+  <button class="x" id="hintX">×</button>
+  <b>Add Gmail to your Home Screen</b><br>
+  Tap the Share button <svg style="display:inline;vertical-align:-3px" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4m0 0L7 9m5-5 5 5"></path><path d="M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"></path></svg>
+  then <b>“Add to Home Screen”</b>. It opens full-screen like the real app.
+</div>
+<div class="att-viewer" id="attViewer" hidden>
+  <div class="av-bar">
+    <button class="av-x" id="avClose" aria-label="Close">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+    </button>
+    <div class="av-title" id="avTitle">Image</div>
+    <div class="av-spacer"></div>
+  </div>
+  <div class="av-stage"><img id="avImg" alt=""><div class="av-zoom" id="avZoom">1 ×</div></div>
+  <div class="av-actions">
+    <button id="avDownload">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"></path><path d="m7 11 5 5 5-5"></path><path d="M5 20h14"></path></svg>
+      <span>Download</span>
+    </button>
+    <button id="avDrive">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"></path><path d="M14 3v5h5"></path><path d="M12 11v6"></path><path d="m9.5 14.5 2.5 2.5 2.5-2.5"></path></svg>
+      <span>Drive</span>
+    </button>
+    <button id="avShare">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"></path><path d="m7.5 7.5 4.5-4.5 4.5 4.5"></path><path d="M5 13v6a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6"></path></svg>
+      <span>Share</span>
+    </button>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script src="data.js"></script>
+<script>
+(function(){
+  "use strict";
+  var CATS = ["Primary","Promotions","Social","Updates"];
+  var COLORS = ["#1a73e8","#9334e6","#e8710a","#188038","#d93025","#129eaf","#a142f4","#f9ab00","#1967d2","#9aa0a6"];
+  var MAIL_FOLDERS = ["Inbox","Starred","Snoozed","Sent","Drafts","All mail"];
+  var LABEL_FOLDERS = ["Important","Scheduled","Spam","Trash"];
+
+  /* Gmail's inbox row is driven by the *latest* message of a conversation:
+     the sender is whoever replied last, the timestamp is that reply's time and
+     the snippet comes from that reply. */
+  var EXTRA_DATA = (typeof EXTRA !== "undefined") ? EXTRA : [];
+  var SOURCE = SEED.concat(EXTRA_DATA).map(function(m){
+    if (!m.thread || !m.thread.length) return m;
+    var last = m.thread[m.thread.length - 1];
+    var prev = (last.body || "").replace(/\s+/g, " ").trim().slice(0, 140);
+    return Object.assign({}, m, {
+      from: last.from || m.from,
+      fromName: last.fromName || m.fromName,
+      email: last.email || m.email,
+      time: last.time || m.time,
+      day: (typeof last.day === "number" ? last.day : m.day),
+      h: last.h || m.h,
+      date: last.date || m.date,
+      avatar: last.avatar || m.avatar,
+      prev: prev || m.prev,
+      toLine: last.toLine || m.toLine,
+      cc: last.cc || m.cc,
+      attachments: last.attachments || m.attachments,
+      attachExtra: last.attachExtra || m.attachExtra
+    });
+  });
+
+  function load(){
+    try {
+      var d = JSON.parse(localStorage.getItem("gmail_layout_demo_manideep_v1"));
+      if (d && d.mails) {
+        d.mails = d.mails.map(function(m){
+          var seed = SOURCE[m.id];
+          if (!seed) return m;
+          return Object.assign({}, m, seed, {
+            id: m.id,
+            unread: m.unread,
+            starred: m.starred,
+            archived: m.archived,
+            sent: m.sent,
+            trash: m.trash,
+            snoozed: m.snoozed,
+            important: m.important !== undefined ? m.important : seed.important
+          });
+        });
+        return d;
+      }
+    } catch(e){}
+    try { localStorage.removeItem("gmail_m3_v1"); localStorage.removeItem("gmail_m3_v2"); localStorage.removeItem("gmail_m3_v4"); localStorage.removeItem("gmail_m3_v5"); } catch(e){}
+    var mails = SOURCE.map(function(m,i){ return Object.assign({id:i, unread: false, archived:false, sent:false, starred: !!m.starred, trash:false}, m); });
+    return { mails: mails, cat: "Primary", nextId: mails.length, folder: "Inbox" };
+  }
+  function save(){ try { localStorage.setItem("gmail_layout_demo_manideep_v1", JSON.stringify(state)); } catch(e){} }
+  var state = load();
+  var curCat = state.cat || "Primary";
+  var curFolder = state.folder || "Inbox";
+  var query = "";
+  var openId = null;
+
+  var $ = function(id){ return document.getElementById(id); };
+  function colorFor(s){ var h=0; for (var i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))>>>0; return COLORS[h%COLORS.length]; }
+  /* Gmail's own avatar palette, so letter avatars match the real app */
+  var GMAIL_AV = { "me": "#8d6e63", "B S Chandana": "#c13a68" };
+  function avatarColor(s){ return GMAIL_AV[s] || colorFor(s); }
+  function initials(s){ var w=s.replace(/[^a-zA-Z ]/g,"").trim().split(/\s+/); return ((w[0]||"?")[0]+(w[1]?w[1][0]:"")).toUpperCase(); }
+  /* ---------- live Gmail timestamps ----------
+     Each mail carries an absolute offset (day + h). The label is recomputed on
+     every render from the device clock, so yesterday's mail reads as a clock
+     time today, becomes "Yesterday"/a weekday tomorrow and keeps ageing. */
+  var DAY_MS = 86400000;
+  function mailDate(m){
+    if (!m || typeof m.day !== "number") return null;
+    var t = (m.h || "12:00 AM").trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+    var hh = t ? parseInt(t[1],10) % 12 : 0, mm = t ? parseInt(t[2],10) : 0;
+    if (t && /pm/i.test(t[3])) hh += 12;
+    var d = new Date();
+    d.setHours(0,0,0,0);
+    d.setDate(d.getDate() - m.day);
+    d.setHours(hh, mm, 0, 0);
+    return d;
+  }
+  function clockOf(d){
+    var h = d.getHours(), mm = d.getMinutes();
+    var ap = h >= 12 ? "PM" : "AM";
+    var h12 = h % 12; if (h12 === 0) h12 = 12;
+    return h12 + ":" + (mm < 10 ? "0"+mm : mm) + " " + ap;
+  }
+  function shortDate(d){
+    var mo = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    return d.getDate() + " " + mo[d.getMonth()];
+  }
+  function longDate(d){
+    return d.getDate() + " " +
+      ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()] +
+      " " + d.getFullYear() + " at " + clockOf(d);
+  }
+  function stampOf(m){
+    var d = mailDate(m);
+    if (!d) return m && m.time ? m.time : "";
+    var now = new Date();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var that  = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    var diff = Math.round((today - that) / DAY_MS);
+    if (diff <= 0) return clockOf(d);
+    if (diff === 1) return "Yesterday";
+    if (diff < 7) return shortDate(d);
+    return shortDate(d);
+  }
+  function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+  function toast(msg){ var t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(function(){t.classList.remove("show");},1900); }
+
+  function inFolder(m){
+    if (m.trash) return curFolder==="Trash";
+    switch(curFolder){
+      case "Inbox": return !m.archived && !m.sent;
+      case "Starred": return m.starred;
+      case "Sent": return m.sent;
+      case "All mail": return true;
+      case "Snoozed": return m.snoozed;
+      case "Important": return m.important;
+      case "Drafts": return false;
+      case "Scheduled": return false;
+      case "Spam": return false;
+      case "Trash": return m.trash;
+      default: return true;
+    }
+  }
+  function visibleMails(){
+    return state.mails.filter(function(m){
+      if (!inFolder(m)) return false;
+      if (curFolder==="Inbox" && curCat!=="Primary" && m.cat!==curCat) return false;
+      if (query){ var q=query.toLowerCase(); return (m.from+" "+m.subj+" "+m.prev).toLowerCase().indexOf(q)>-1; }
+      return true;
+    });
+  }
+
+  function renderChips(){
+    $("chips").style.display="none";
+    if (curFolder!=="Inbox") return;
+    // The real Gmail inbox has no category chips; category filters live in search.
+    return;
+    $("chips").style.display="flex";
+    $("chips").innerHTML = CATS.map(function(c){
+      var n = state.mails.filter(function(m){return !m.archived && !m.sent && !m.trash && m.cat===c && m.unread;}).length;
+      return '<button class="chip'+(c===curCat?" active":"")+'" data-cat="'+c+'">'+c+(n?'<span class="ct">'+n+' new</span>':"")+'</button>';
+    }).join("");
+    Array.prototype.forEach.call($("chips").children, function(b){
+      b.onclick = function(){ curCat=b.dataset.cat; state.cat=curCat; save(); renderChips(); renderList(); };
+    });
+  }
+
+  var STAR = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 17.27 5.18 3.13-1.39-5.81L20.5 9.7l-5.95-.51L12 3.5 9.45 9.19 3.5 9.7l4.71 4.89-1.39 5.81L12 17.27Z"></path></svg>';
+  var STAR_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="m12 17.27 5.18 3.13-1.39-5.81L20.5 9.7l-5.95-.51L12 3.5 9.45 9.19 3.5 9.7l4.71 4.89-1.39 5.81L12 17.27Z"></path></svg>';
+
+  function renderList(){
+    var mails = visibleMails();
+    if (!mails.length){
+      $("list").innerHTML = '<div class="empty"><div class="big">'+(curFolder==="Sent"?"📤":"📭")+'</div>'+
+        '<div class="t">'+(query?"No results":"Nothing in "+curFolder)+'</div>'+
+        '<div>'+(query?'No conversations match “'+esc(query)+'”':"You're all caught up")+'</div></div>';
+      return;
+    }
+    $("list").innerHTML = mails.map(function(m){
+      return '<div class="card'+(m.unread?" unread":"")+((m.attach||m.tag)?" has-meta":"")+(m.remind?" has-remind":"")+'" data-id="'+m.id+'">'+
+        '<div class="disc" style="background:'+avatarColor(m.from)+'">'+(m.avatar?'<img src="'+esc(m.avatar)+'" alt="">':initials(m.from))+'</div>'+
+        '<div class="cbody">'+
+          '<div class="crow1"><div class="from">'+esc(m.from)+(m.count?'<span class="tcount">'+m.count+'</span>':'')+'</div>'+
+            '<div class="time">'+esc(stampOf(m))+(m.unread?'<span class="udot" aria-label="Unread"></span>':'')+'</div>'+
+            '<button class="star'+(m.starred?" on":"")+'" data-star="'+m.id+'">'+(m.starred?STAR:STAR_OFF)+'</button></div>'+
+          '<div class="subj">'+esc(m.subj)+'</div>'+
+          ((m.attach||m.tag)
+            ? '<div class="meta-row">'+
+                (m.attach
+                  ? '<div class="clip attach"><span class="pdfbox">'+(/\.pdf$/i.test(m.attach)?"PDF":"IMG")+'</span><span>'+esc(m.attach)+'</span></div>'+
+                    (m.attachExtra && m.attachExtra.length ? '<span class="plusn">+'+m.attachExtra.length+'</span>' : '')
+                  : '<div class="clip tag"><span>'+esc(m.tag)+'</span></div>'+
+                    '<div class="prev'+(m.unread?" unread":"")+'">'+esc(m.prev)+'</div>')+
+              '</div>'
+            : '<div class="prev'+(m.unread?" unread":"")+'">'+esc(m.prev)+'</div>')+
+          (m.remind ? '<div class="remindrow"><span class="remindpill">'+esc(m.remind)+'</span></div>' : '')+
+        '</div></div>';
+    }).join("");
+    Array.prototype.forEach.call($("list").querySelectorAll(".card"), function(r){
+      r.addEventListener("click", function(e){
+        if (e.target.closest("[data-star]")) return;
+        openMail(+r.dataset.id);
+      });
+    });
+    Array.prototype.forEach.call($("list").querySelectorAll("[data-star]"), function(b){
+      b.addEventListener("click", function(e){
+        e.stopPropagation();
+        var m = state.mails.find(function(x){return x.id===+b.dataset.star;});
+        if (m){ m.starred=!m.starred; save(); renderList(); renderBadge(); }
+      });
+    });
+  }
+
+  function renderBadge(){
+    var b=$("mailBadge");
+    var n = 66; // Gmail's compact inbox count shown in the reference.
+    b.textContent = "+"+n;
+    b.style.display = "grid";
+  }
+  function renderAll(){ renderChips(); renderList(); renderBadge(); renderDrawer(); }
+
+  function renderDrawer(){
+    var unread = state.mails.filter(function(m){return !m.archived && !m.sent && !m.trash && m.unread;}).length;
+    var star = state.mails.filter(function(m){return m.starred && !m.trash;}).length;
+    var sent = state.mails.filter(function(m){return m.sent && !m.trash;}).length;
+    function item(name, icon, count){
+      return '<div class="ditem'+(curFolder===name?" active":"")+'" data-folder="'+name+'">'+icon+'<span>'+name+'</span>'+(count?'<span class="cnt">'+count+'</span>':"")+'</div>';
+    }
+    var I = {
+      inbox:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v16H4z" opacity="0"></path><path d="M21 12h-5l-2 3h-4l-2-3H3"></path><path d="M5 5h14l2 7v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6Z"></path></svg>',
+      star:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m12 17.27 5.18 3.13-1.39-5.81L20.5 9.7l-5.95-.51L12 3.5 9.45 9.19 3.5 9.7l4.71 4.89-1.39 5.81L12 17.27Z"></path></svg>',
+      snooze:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2.5 2.5M5 3 3 5m16-2 2 2"></path></svg>',
+      sent:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m22 2-7 20-4-9-9-4Z"></path><path d="M22 2 11 13"></path></svg>',
+      draft:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9"></path><path d="m18.5 2.5 3 3L12 15l-3 1 1-3Z"></path></svg>',
+      all:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2.5"></rect><path d="m4 7 8 6 8-6"></path></svg>',
+      imp:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16M4 5l2 14h12l2-14M10 10v5m4-5v5"></path></svg>',
+      sched:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>',
+      spam:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5m0 3v.01"></path></svg>',
+      trash:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m2 0v13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V7"></path></svg>'
+    };
+    var html = item("Inbox", I.inbox, unread) +
+      item("Starred", I.star, star) +
+      item("Snoozed", I.snooze, 0) +
+      item("Sent", I.sent, sent) +
+      item("Drafts", I.draft, 0) +
+      item("All mail", I.all, 0) +
+      '<div class="dsep"></div>' +
+      item("Important", I.imp, 0) +
+      item("Scheduled", I.sched, 0) +
+      item("Spam", I.spam, 0) +
+      item("Trash", I.trash, state.mails.filter(function(m){return m.trash;}).length);
+    $("dlist").innerHTML = html;
+    Array.prototype.forEach.call($("dlist").querySelectorAll(".ditem"), function(d){
+      d.onclick = function(){
+        curFolder = d.dataset.folder; state.folder = curFolder; save();
+        closeDrawer(); renderAll();
+      };
+    });
+  }
+
+  function openDrawer(){ $("drawer").classList.add("open"); $("scrim").classList.add("open"); }
+  function closeDrawer(){ $("drawer").classList.remove("open"); $("scrim").classList.remove("open"); }
+
+  function openAccount(){
+    closeDrawer();
+    setAccountDetails(false);
+    $("accountView").classList.add("open");
+    $("accountView").setAttribute("aria-hidden", "false");
+    $("avatar").setAttribute("aria-expanded", "true");
+    setTimeout(function(){ $("accountDone").focus({preventScroll:true}); }, 100);
+  }
+  function closeAccount(){
+    setAccountDetails(false);
+    $("accountView").classList.remove("open");
+    $("accountView").setAttribute("aria-hidden", "true");
+    $("avatar").setAttribute("aria-expanded", "false");
+    $("avatar").focus({preventScroll:true});
+  }
+  function setAccountDetails(expanded){
+    var identity = $("accountIdentity");
+    identity.classList.toggle("expanded", expanded);
+    identity.setAttribute("aria-expanded", String(expanded));
+    identity.setAttribute("aria-label", expanded ? "Hide full account details" : "Show full account details");
+  }
+  function toggleAccountDetails(){
+    setAccountDetails(!$("accountIdentity").classList.contains("expanded"));
+  }
+  function setAccountList(open){
+    $("accountSwitcher").classList.toggle("open", open);
+    $("accountExpand").classList.toggle("open", open);
+    $("accountExpand").setAttribute("aria-expanded", String(open));
+    $("accountExpand").setAttribute("aria-label", open ? "Hide account list" : "Show account list");
+  }
+
+  var expandedMsgs = {};
+
+  function mailAttachIcon(){
+    return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.6-8.9 8.9a6 6 0 0 1-8.5-8.5l9.6-9.6a4 4 0 0 1 5.7 5.7l-9.6 9.6a2 2 0 0 1-2.8-2.8l8.9-8.9"></path></svg>';
+  }
+  function replyIcon(){
+    return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17 3 12l6-5v3c7 0 10 3 12 7-2-3-5-4-12-4v3Z"></path></svg>';
+  }
+  function chevronIcon(cls){
+    return '<svg class="toggle'+(cls?' open':'')+'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg>';
+  }
+  function smileIcon(){
+    return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"></path><path d="M9 9.5h.01M15 9.5h.01"></path></svg>';
+  }
+
+  // Messages in the conversation. Older mails keep a single message so the
+  // existing seed data still renders as a one-card conversation.
+  function threadOf(m){
+    if (m.thread && m.thread.length) return m.thread;
+    return [{
+      from: m.from,
+      email: m.email,
+      to: m.to || [ALL_STUDENTS],
+      cc: m.cc,
+      date: m.date,
+      time: m.time,
+      avatar: m.avatar,
+      toLine: m.toLine,
+      body: m.body,
+      html: m.html
+    }];
+  }
+
+  function recipientBlock(rcpts){
+    if (!rcpts || !rcpts.length) return "";
+    return rcpts.map(function(r){
+      var name = r.name && r.name !== r.email ? '<div class="n">'+esc(r.name)+'</div>' : "";
+      return '<div class="rcpt">'+name+'<div class="e">'+esc(r.email || r.name)+'</div></div>';
+    }).join("");
+  }
+
+  function detailsBlock(msg){
+    var to = recipientBlock(msg.to);
+    var cc = recipientBlock(msg.cc);
+    var rows = "";
+    rows += '<div class="drow"><div class="lbl">From</div><div class="val">'+
+      '<div class="n">'+esc(msg.fromName || msg.from)+'</div><div class="e">'+esc(msg.email||"")+'</div></div></div>';
+    if (to) rows += '<div class="drow"><div class="lbl">To</div><div class="val">'+to+'</div></div>';
+    if (cc) rows += '<div class="drow"><div class="lbl">cc</div><div class="val">'+cc+'</div></div>';
+    var _md = (typeof msg.day === "number") ? mailDate(msg) : null;
+    var _dateTxt = _md ? longDate(_md) : msg.date;
+    if (_dateTxt) rows += '<div class="drow"><div class="lbl">Date</div><div class="val"><span class="e">'+esc(_dateTxt)+'</span></div></div>';
+    rows += '<div class="enc"><div class="lock"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17 9V7a5 5 0 0 0-10 0v2H5.5A1.5 1.5 0 0 0 4 10.5v9A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 18.5 9H17Zm-8 0V7a3 3 0 0 1 6 0v2H9Z"></path></svg></div>'+
+      '<div class="txt"><span>Sample message — no live email transport</span><a href="https://support.google.com/mail/answer/6337426" target="_blank" rel="noopener">Learn more</a></div></div>';
+    return '<div class="mdetails">'+rows+'</div>';
+  }
+
+  function renderMessage(m, msg, idx, total){
+    var open = !!expandedMsgs[idx];
+    var who = msg.toLine || (msg.to && msg.to[0] && ("to " + msg.to[0].name)) || "to sample account";
+    var html = '';
+    html += '<div class="msg'+(open?' expanded':'')+'" data-msg="'+idx+'">';
+    html += '<div class="mhead">';
+    html += '<button class="disc" data-contact="'+esc(msg.from)+'" aria-label="Contact '+esc(msg.from)+'" style="background:'+avatarColor(msg.from)+'">'+(msg.avatar?'<img src="'+esc(msg.avatar)+'" alt="">':initials(msg.from))+'</button>';
+    html += '<div class="meta"><div class="nm"><span class="sender">'+esc(msg.from)+'</span>'+
+            '<span class="time">'+esc(stampOf(Object.assign({}, msg, {day:(typeof msg.day==="number"?msg.day:m.day), h: msg.h||m.h})))+'</span></div></div>';
+    html += '<div class="mact">'+
+      '<button class="react" aria-label="React"><span class="emoji-smile">'+smileIcon()+'</span></button>'+
+      '<button class="reply-one" aria-label="Reply">'+replyIcon()+'</button>'+
+      '<button class="more" aria-label="More">'+
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="19" cy="12" r="1.7"></circle></svg>'+
+      '</button>'+
+    '</div></div>';
+    html += '<div class="subrow"><button class="who sub-toggle" aria-label="'+(open?'Hide details':'Show details')+'">'+esc(who)+'</button>'+
+      '<button class="toggle-btn" aria-label="'+(open?'Hide details':'Show details')+'" aria-expanded="'+(open?'true':'false')+'">'+chevronIcon(open)+'</button></div>';
+    if (open) html += detailsBlock(msg);
+    if (msg.html && m.html){
+      html += '<img class="dmock" src="icons/vtop-otp.png" alt="VTOP one-time password email">';
+    }
+    html += '<div class="content">'+esc(msg.body||"")+'</div>';
+    if (msg.attachments && msg.attachments.length){
+      html += '<div class="dattach-wrap"><div class="dattach-title">Attachments</div><div class="att-strip">'+
+        msg.attachments.map(function(a,ai){
+          return '<button class="att-tile" data-att="'+idx+'-'+ai+'" aria-label="Preview '+esc(a.name)+'">'+
+            '<img src="'+esc(a.src)+'" alt="">'+
+            '<span class="nm">'+esc(a.name)+'</span></button>';
+        }).join("")+'</div></div>';
+    }
+    var anyThreadAttach = (m.thread || []).some(function(x){ return x.attachments && x.attachments.length; });
+    if (m.attach && idx === total-1 && !anyThreadAttach && !(msg.attachments && msg.attachments.length)){
+      html += '<div class="dattach"><div class="fi">PDF</div><div>'+esc(m.attach)+
+        '<div style="font-size:12px;color:var(--on-surface-variant);font-weight:400;margin-top:2px">Tap to preview</div></div></div>';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  /* ---------- contact / sender card ---------- */
+  var CONTACTS = {
+    "noreply.sdc": { name: "noreply.sdc@vitap.ac.in", email: "noreply.sdc@vitap.ac.in",
+      avatar: "icons/senders/noreply.png", isEmailOnly: true,
+      recent: [
+        { t: "VTOP Login OTP Needed", d: "4:40 PM" },
+        { t: "Your INC registration is approved", d: "Mon 11:24 PM" },
+        { t: "VTOP Login OTP Needed", d: "Mon 7:32 PM" },
+        { t: "VTOP Login OTP Needed", d: "Sat 1:46 PM" }
+      ]},
+    "B S Chandana": { name: "Sai Chandana Bolem", email: "saichandana.bolen@vitap.ac.in",
+      avatar: "icons/senders/chandana.png",
+      recent: [
+        { t: "Re: Regarding Leaving At 1:00pm", d: "Nov 13" },
+        { t: "Mentor-Mentee Meeting-3 Regd", d: "Nov 10" },
+        { t: "Reminder2: Last Call - Mentor-Mentee Meeting", d: "Oct 3" },
+        { t: "Reminder: Last Call - Mentor-Mentee Meeting", d: "Sep 29" }
+      ]},
+    "sample student": { name: "Sample student", email: ME.email,
+      avatar: "icons/me-avatar.png", me: false, sub: "Sample account", recent: [] }
+  };
+
+  function gmailM(){
+    return '<svg class="gicon" viewBox="0 0 48 48" aria-hidden="true">'+
+      '<path fill="#4285F4" d="M6 14.5v20A2.5 2.5 0 0 0 8.5 37H13V20.2L6 14.5Z"></path>'+
+      '<path fill="#34A853" d="M35 20.2V37h4.5a2.5 2.5 0 0 0 2.5-2.5v-20L35 20.2Z"></path>'+
+      '<path fill="#FBBC04" d="M35 11.4V20.2L42 14.5v-1.1c0-3-3.4-4.7-5.8-2.9L35 11.4Z"></path>'+
+      '<path fill="#EA4335" d="M13 20.2V11.4L24 19.6l11-8.2v8.8L24 28.4 13 20.2Z"></path>'+
+      '<path fill="#C5221F" d="M6 13.4v1.1l7 5.7v-8.8l-1.2-.9C9.4 8.7 6 10.4 6 13.4Z"></path></svg>';
+  }
+  function calBadge(){
+    return '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'+
+      '<rect x="3" y="3" width="7" height="7" rx="1.2"></rect><rect x="14" y="3" width="7" height="7" rx="1.2"></rect>'+
+      '<rect x="3" y="14" width="7" height="7" rx="1.2"></rect><rect x="14" y="14" width="7" height="7" rx="1.2"></rect></svg>';
+  }
+
+  function contactFor(sender){
+    if (CONTACTS[sender]) return CONTACTS[sender];
+    var m = state.mails.find(function(x){ return x.from === sender; }) || {};
+    var msg = (m.thread && m.thread[0]) || {};
+    return { name: sender, email: msg.email || m.email || (sender.toLowerCase().replace(/[^a-z0-9]+/g,".") + "@vitap.ac.in"),
+      avatar: m.avatar, recent: recentFor(sender) };
+  }
+  function recentFor(sender){
+    return state.mails.filter(function(x){ return x.from === sender && !x.sent; })
+      .slice(0,4).map(function(x){ return { t: x.subj, d: x.time }; });
+  }
+
+  function openContact(sender){
+    var c = contactFor(sender);
+    var h = '';
+    h += '<div class="c-hero">';
+    h += '<div class="c-avatar"><div class="disc" style="background:'+avatarColor(sender)+'">'+
+         (c.avatar ? '<img src="'+esc(c.avatar)+'" alt="">' : initials(c.name))+'</div>'+
+         '<span class="c-badge">'+calBadge()+'</span></div>';
+    h += '<div class="c-name">'+esc(c.name)+(c.me?' (you)':'')+'</div>';
+    if (c.sub) h += '<div class="c-sub">'+esc(c.sub)+'</div>';
+    h += '<div class="c-actions">'+
+      '<button class="primary" id="cMailBtn" aria-label="Email"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2.5"></rect><path d="m4 7.5 8 6 8-6"></path></svg></button>'+
+      '<button class="primary" id="cCalBtn" aria-label="Schedule"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2.5"></rect><path d="M3 10h18M8 3v4M16 3v4"></path><rect x="7" y="13" width="5" height="5" rx="1" fill="currentColor" stroke="none"></rect></svg></button>'+
+      '<button disabled aria-label="Chat"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11.5a8 8 0 0 1-8 8 8.5 8.5 0 0 1-3.8-.9L3 20l1.4-5.2A8 8 0 1 1 20 11.5Z"></path></svg></button>'+
+      '<button disabled aria-label="Call"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 3.5h3l1.5 4-2 1.5a12 12 0 0 0 5.5 5.5l1.5-2 4 1.5v3a2 2 0 0 1-2.2 2A17.5 17.5 0 0 1 5 6.7 2 2 0 0 1 7 3.5Z"></path></svg></button>'+
+    '</div></div>';
+    h += '<div class="c-card"><div class="c-row">'+
+      '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2.5"></rect><path d="m4 7.5 8 6 8-6"></path></svg>'+
+      '<span class="val">'+esc(c.email)+'</span></div></div>';
+    if (c.recent && c.recent.length){
+      h += '<div class="c-head">Recent interactions</div>';
+      c.recent.forEach(function(r){
+        h += '<button class="c-item"><span class="gicon">'+gmailM()+'</span><span class="txt">'+
+             '<div class="t">'+esc(r.t)+'</div><div class="d">'+esc(r.d)+'</div></span></button>';
+      });
+      h += '<button class="c-see">See more</button>';
+    }
+    h += '</div>';
+    $("contactBody").innerHTML = h;
+    $("cEditBtn").hidden = !c.me;
+    $("cAddBtn").hidden = !!c.me;
+    $("contactBody").scrollTop = 0;
+    $("contact").classList.add("open");
+    $("cBackBtn").onclick = closeContact;
+    var mailBtn = $("cMailBtn");
+    if (mailBtn) mailBtn.onclick = function(){
+      closeContact();
+      setTimeout(function(){ openCompose({ to: c.email }); }, 180);
+    };
+    var calBtn = $("cCalBtn");
+    if (calBtn) calBtn.onclick = function(){ toast("Demo only — no event created"); };
+  }
+  function closeContact(){ $("contact").classList.remove("open"); }
+
+  /* ---------- attachment image viewer ---------- */
+  var AV = { el:null, prevScroll:0 };
+  function openAttachment(src, name){
+    var v = $("attViewer");
+    $("avImg").src = src;
+    $("avImg").alt = name || "Attachment";
+    $("avTitle").textContent = name || "Attachment";
+    AV.prevScroll = document.querySelector(".app") ? document.querySelector(".app").scrollTop : 0;
+    v.hidden = false;
+    document.documentElement.classList.add("av-open");
+    document.body.classList.add("av-open");
+    $("avClose").focus();
+  }
+  /* ---- pinch zoom, double-tap zoom, drag to pan ---- */
+  var ZOOM = { scale:1, min:1, max:6, x:0, y:0, base:1 };
+  function applyZoom(animate){
+    var img = $("avImg"); if (!img) return;
+    ZOOM.scale = Math.min(ZOOM.max, Math.max(ZOOM.min, ZOOM.scale));
+    clampPan();
+    img.classList.toggle("dragging", !animate);
+    img.style.transform = "translate(" + ZOOM.x + "px," + ZOOM.y + "px) scale(" + ZOOM.scale + ")";
+    var badge = $("avZoom");
+    if (badge){
+      badge.textContent = ZOOM.scale.toFixed(1).replace(/\.0$/, "") + "\u00a0\u00d7";
+      badge.classList.toggle("show", ZOOM.scale > 1.01);
+    }
+  }
+  function clampPan(){
+    var stage = document.querySelector(".att-viewer .av-stage");
+    var img = $("avImg");
+    if (!stage || !img) return;
+    var sw = stage.clientWidth, sh = stage.clientHeight;
+    var iw = img.clientWidth * ZOOM.scale, ih = img.clientHeight * ZOOM.scale;
+    var maxX = Math.max(0, (iw - sw) / 2);
+    var maxY = Math.max(0, (ih - sh) / 2);
+    ZOOM.x = Math.min(maxX, Math.max(-maxX, ZOOM.x));
+    ZOOM.y = Math.min(maxY, Math.max(-maxY, ZOOM.y));
+  }
+  function resetZoom(){ ZOOM.scale = 1; ZOOM.x = 0; ZOOM.y = 0; applyZoom(true); }
+  function zoomAt(clientX, clientY, targetScale){
+    var stage = document.querySelector(".att-viewer .av-stage");
+    if (!stage) return;
+    var r = stage.getBoundingClientRect();
+    var cx = clientX - r.left - r.width / 2;
+    var cy = clientY - r.top - r.height / 2;
+    var next = Math.min(ZOOM.max, Math.max(ZOOM.min, targetScale));
+    var ratio = next / ZOOM.scale;
+    ZOOM.x = (ZOOM.x - cx) * ratio + cx;
+    ZOOM.y = (ZOOM.y - cy) * ratio + cy;
+    ZOOM.scale = next;
+    applyZoom(false);
+  }
+  function wireZoom(){
+    var stage = document.querySelector(".att-viewer .av-stage");
+    if (!stage) return;
+    var pts = {}, startDist = 0, startScale = 1, startX = 0, startY = 0, panning = false;
+    var lastTap = 0, moved = false;
+
+    function ids(){ return Object.keys(pts); }
+    function dist(){
+      var k = ids(); if (k.length < 2) return 0;
+      var a = pts[k[0]], b = pts[k[1]];
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+    function mid(){
+      var k = ids(); if (k.length < 2) return { x:0, y:0 };
+      var a = pts[k[0]], b = pts[k[1]];
+      return { x:(a.x + b.x) / 2, y:(a.y + b.y) / 2 };
+    }
+
+    stage.addEventListener("pointerdown", function(e){
+      pts[e.pointerId] = { x:e.clientX, y:e.clientY };
+      try { stage.setPointerCapture(e.pointerId); } catch(err){}
+      if (ids().length === 2){
+        startDist = dist(); startScale = ZOOM.scale; moved = true;
+      } else {
+        startX = ZOOM.x - e.clientX; startY = ZOOM.y - e.clientY;
+        panning = ZOOM.scale > 1.01;
+        moved = false;
+      }
+    });
+
+    stage.addEventListener("pointermove", function(e){
+      if (!pts[e.pointerId]) return;
+      pts[e.pointerId] = { x:e.clientX, y:e.clientY };
+      if (ids().length >= 2){
+        var d = dist();
+        if (startDist > 0){
+          var m = mid();
+          zoomAt(m.x, m.y, startScale * (d / startDist));
+        }
+        moved = true;
+        return;
+      }
+      if (panning){
+        ZOOM.x = e.clientX + startX;
+        ZOOM.y = e.clientY + startY;
+        applyZoom(false);
+        moved = true;
+      }
+    });
+
+    function end(e){
+      delete pts[e.pointerId];
+      if (Object.keys(pts).length === 0){
+        if (ZOOM.scale < 1.02) resetZoom();
+        panning = false;
+      }
+    }
+    stage.addEventListener("pointerup", end);
+    stage.addEventListener("pointercancel", end);
+
+    /* double tap / double click toggles 1x <-> 2.5x at the tapped point */
+    stage.addEventListener("click", function(e){
+      var now = Date.now();
+      if (now - lastTap < 320 && !moved){
+        if (ZOOM.scale > 1.01) resetZoom();
+        else zoomAt(e.clientX, e.clientY, 2.5);
+        lastTap = 0;
+      } else {
+        lastTap = now;
+      }
+    });
+    /* wheel / trackpad zoom (desktop + pinch on some browsers) */
+    stage.addEventListener("wheel", function(e){
+      if (!e.ctrlKey && Math.abs(e.deltaY) < 2) return;
+      e.preventDefault();
+      zoomAt(e.clientX, e.clientY, ZOOM.scale * (e.ctrlKey ? Math.exp(-e.deltaY / 120) : Math.exp(-e.deltaY / 400)));
+    }, { passive:false });
+  }
+  function closeAttachment(){
+    var v = $("attViewer");
+    if (!v || v.hidden) return;
+    resetZoom();
+    v.hidden = true;
+    $("avImg").removeAttribute("src");
+    document.documentElement.classList.remove("av-open");
+    document.body.classList.remove("av-open");
+  }
+  function wireViewer(){
+    $("avClose").onclick = closeAttachment;
+    $("avDownload").onclick = function(){ downloadAttachment($("avImg").src, $("avTitle").textContent); };
+    $("avDrive").onclick = function(){ toast("Demo only — not saved to Drive"); };
+    $("avShare").onclick = function(){
+      var name = $("avTitle").textContent;
+      if (navigator.share){ navigator.share({ title: name, text: name }).catch(function(){}); }
+      else { toast("Sharing " + name); }
+    };
+    document.addEventListener("keydown", function(e){ if (e.key === "Escape") closeAttachment(); });
+  }
+  function downloadAttachment(src, name){
+    var a = document.createElement("a");
+    a.href = src; a.download = name || "attachment";
+    document.body.appendChild(a); a.click(); a.remove();
+    toast("Downloading " + (name || "image"));
+  }
+
+  function renderDetail(){
+    var m = state.mails.find(function(x){ return x.id===openId; });
+    if (!m) return;
+    var msgs = threadOf(m);
+    var last = msgs[msgs.length-1];
+    var body = '';
+    body += '<div class="dhead-row"><div class="dsubject">'+esc(m.subj)+
+      '<span class="dtag">'+(curFolder==="Sent"?"Sent":"Inbox")+'</span></div>'+
+      '<button class="dstar'+(m.starred?" on":"")+'" id="detailStar" aria-label="Star conversation">'+(m.starred?STAR:STAR_OFF)+'</button></div>';
+    body += '<button class="summarise" id="summariseBtn">'+
+      '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M4 12h7M4 17h5"></path><path d="m16 14 1.2 2.6L20 18l-2.8 1.4L16 22l-1.2-2.6L12 18l2.8-1.4Z" fill="currentColor" stroke="none"></path></svg>'+
+      '<span>Summarise this email</span></button>';
+    for (var i=0;i<msgs.length;i++){
+      body += renderMessage(m, msgs[i], i, msgs.length);
+    }
+    $("detailBody").innerHTML = body;
+    wireDetail(m, msgs, last);
+  }
+
+  function wireDetail(m, msgs, last){
+    var tiles = document.querySelectorAll("#detailBody .att-tile");
+    for (var ti=0; ti<tiles.length; ti++){
+      tiles[ti].onclick = function(){
+        var parts = this.getAttribute("data-att").split("-");
+        var msg = msgs[+parts[0]], a = msg.attachments[+parts[1]];
+        openAttachment(a.src, a.name);
+      };
+    }
+    $("detailStar").onclick = function(){
+      m.starred = !m.starred; save(); renderDetail(); renderList(); renderBadge();
+    };
+    $("summariseBtn").onclick = function(){ toast("Summary is not available in this demo"); };
+    Array.prototype.forEach.call($("detailBody").querySelectorAll(".msg"), function(card){
+      var idx = +card.dataset.msg;
+      var flip = function(){
+        expandedMsgs[idx] = !expandedMsgs[idx];
+        renderDetail();
+        var again = $("detailBody").querySelector('.msg[data-msg="'+idx+'"] .toggle-btn');
+        if (again) again.focus({preventScroll:true});
+      };
+      var toggle = card.querySelector(".toggle-btn");
+      if (toggle) toggle.onclick = flip;
+      var subToggle = card.querySelector(".sub-toggle");
+      if (subToggle) subToggle.onclick = flip;
+      var rep = card.querySelector(".reply-one");
+      if (rep) rep.onclick = function(){ startReply(m, last); };
+      var smile = card.querySelector(".react");
+      if (smile) smile.onclick = function(){ toast("Reactions are not available in this demo"); };
+    });
+  }
+
+  function openMail(id){
+    var m = state.mails.find(function(x){return x.id===id;}); if(!m) return;
+    openId = id; m.unread = false; save(); expandedMsgs = {}; renderAll();
+    renderDetail();
+    $("detail").classList.add("open");
+    $("detailBody").scrollTop = 0;
+  }
+  function closeDetail(){ $("detail").classList.remove("open"); openId=null; }
+
+  function archive(){ var m=state.mails.find(function(x){return x.id===openId;}); if(m){m.archived=true; save(); closeDetail(); renderAll(); toast("Conversation archived");} }
+  function trash(){ var m=state.mails.find(function(x){return x.id===openId;}); if(m){m.trash=true; save(); closeDetail(); renderAll(); toast("Moved to Trash");} }
+  function markUnread(){ var m=state.mails.find(function(x){return x.id===openId;}); if(m){m.unread=true; save(); closeDetail(); renderAll(); toast("Marked as unread");} }
+
+  // Compose
+  function openCompose(prefill){
+    $("compose").classList.add("open");
+    $("cTo").value = prefill&&prefill.to||""; $("cSub").value = prefill&&prefill.subj||""; $("cBody").value = prefill&&prefill.body||"";
+    checkSend(); setTimeout(function(){ $(prefill?"cBody":"cTo").focus(); }, 350);
+  }
+  function closeCompose(){ $("compose").classList.remove("open"); }
+  function checkSend(){ $("sendBtn").disabled = !($("cTo").value.trim() && $("cSub").value.trim()); }
+  function send(){
+    var to=$("cTo").value.trim(), sub=$("cSub").value.trim(), body=$("cBody").value.trim();
+    if(!to||!sub) return;
+    state.mails.unshift({ id: state.nextId++, from:"To: "+to, subj:sub, prev: body.slice(0,90)||"(no content)", time:"now",
+      cat:"Sent", unread:false, archived:false, sent:true, starred:false, trash:false, attach:null, body: body||"(no content)" });
+    save(); closeCompose(); curFolder="Sent"; state.folder="Sent"; renderAll(); toast("Saved locally — no email sent");
+  }
+
+  // Events
+  $("menuBtn").onclick = openDrawer;
+  $("scrim").onclick = closeDrawer;
+  $("avatar").onclick = openAccount;
+  $("accountDone").onclick = closeAccount;
+  $("accountExpand").onclick = function(){ setAccountList($("accountExpand").getAttribute("aria-expanded") !== "true"); };
+  $("accountMore").onclick = function(){ setAccountList($("accountExpand").getAttribute("aria-expanded") !== "true"); };
+  $("accountIdentity").onclick = toggleAccountDetails;
+  $("recommendedBtn").onclick = function(){
+    var open = $("recommendedBody").classList.toggle("open");
+    $("recommendedBtn").setAttribute("aria-expanded", String(open));
+  };
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" && $("accountView").classList.contains("open")) closeAccount();
+  });
+  $("backBtn").onclick = closeDetail;
+  $("archBtn").onclick = archive;
+  $("delBtn").onclick = trash;
+  $("unreadBtn").onclick = markUnread;
+  $("moreBtn").onclick = function(){ toast("More actions"); };
+  $("composeBtn").onclick = function(){ openCompose(); };
+  $("cancelBtn").onclick = closeCompose;
+  $("sendBtn").onclick = send;
+  ["cTo","cSub"].forEach(function(id){ $(id).addEventListener("input", checkSend); });
+  function startReply(m, lastMsg, all){
+    var msg = lastMsg || threadOf(m).slice(-1)[0];
+    var to = msg.email || (msg.from||"").replace(/^To: /,"");
+    openCompose({
+      to: to,
+      subj: "Re: "+m.subj.replace(/^Re: /,""),
+      body: "\n\nOn "+(msg.date||msg.time||"")+", "+msg.from+" wrote:\n> "+
+        String(msg.body||m.body||"").split("\n").join("\n> ")
+    });
+  }
+  $("replyBtn").onclick = function(){ var m=state.mails.find(function(x){return x.id===openId;}); if(m) startReply(m, null, true); };
+  $("replyOnlyBtn").onclick = function(){ var m=state.mails.find(function(x){return x.id===openId;}); if(m) startReply(m, null, false); };
+  $("reactBtn").onclick = function(){ toast("Reactions are not available in this demo"); };
+  $("fwdBtn").onclick = function(){ var m=state.mails.find(function(x){return x.id===openId;}); if(m) openCompose({to:"", subj:"Fwd: "+m.subj.replace(/^Fwd: /,""), body:"\n\n---------- Forwarded message ----------\nFrom: "+m.from+"\nSubject: "+m.subj+"\n\n"+(threadOf(m).slice(-1)[0].body||m.body)}); };
+  $("tabMail").onclick = function(){ closeDetail(); $("app").scrollTo({top:0, behavior:"smooth"}); };
+  $("tabChat").onclick = function(){ toast("Google Chat"); };
+  $("tabMeet").onclick = function(){ toast("Google Meet"); };
+  $("search").addEventListener("input", function(e){ query=e.target.value.trim(); renderList(); });
+  document.addEventListener("click", function(e){
+    var d = e.target.closest ? e.target.closest("#detailBody .disc[data-contact]") : null;
+    if (d){ e.preventDefault(); e.stopPropagation(); openContact(d.getAttribute("data-contact")); }
+  }, true);
+  wireViewer();
+  wireZoom();
+
+  // The app bar scrolls away with #app. Keep the legacy pull-to-refresh node
+  // inert so overscroll can never introduce a blank band above the search bar.
+  var ptr=$("ptr");
+  if (ptr) ptr.style.display="none";
+
+  // Offline support + auto-update. GitHub Pages caches HTML for ~10 minutes,
+  // so instead of asking the user to force-quit the Home Screen app we version
+  // the document with the build stamp and reload once when a new build lands.
+  var BUILD = "gmail-layout-demo-m-v1";
+  // Mark this build as seen so the very first install does not bounce.
+  try { if (!localStorage.getItem("gmail_build_seen")) localStorage.setItem("gmail_build_seen", BUILD); } catch(e){}
+  // build.txt is fetched with a unique query on every launch, so a stale
+  // document (GitHub Pages sends max-age=600) can still notice a new deploy
+  // and pull the fresh shell immediately.
+  function checkForNewBuild(){
+    if (!window.fetch) return;
+    fetch("build.txt?n=" + Date.now(), { cache: "no-store" })
+      .then(function(r){ return r.ok ? r.text() : null; })
+      .then(function(txt){
+        var latest = (txt || "").trim();
+        if (!latest || latest === BUILD) return;
+        try { localStorage.setItem("gmail_build_seen", latest); } catch(e){}
+        location.replace(location.pathname + "?v=" + encodeURIComponent(latest) + "&n=" + Date.now());
+      })
+      .catch(function(){});
+  }
+  function watchServiceWorker(){
+    navigator.serviceWorker.addEventListener("controllerchange", function(){
+      if (watchServiceWorker.done) return;
+      watchServiceWorker.done = true;
+      var key = "gmail_build_seen";
+      var seen = null;
+      try { seen = localStorage.getItem(key); } catch(e){}
+      if (seen === BUILD) return;
+      try { localStorage.setItem(key, BUILD); } catch(e){}
+      location.replace(location.pathname + "?v=" + encodeURIComponent(BUILD));
+    });
+  }
+  checkForNewBuild();
+  setInterval(checkForNewBuild, 25000);
+  document.addEventListener("visibilitychange", function(){
+    if (document.visibilityState === "visible") checkForNewBuild();
+  });
+  if ("serviceWorker" in navigator){
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function(reg){
+      watchServiceWorker();
+      reg.update().catch(function(){});
+      // Check again when the app returns to the foreground.
+      document.addEventListener("visibilitychange", function(){
+        if (document.visibilityState === "visible") reg.update().catch(function(){});
+      });
+    }).catch(function(){});
+    // Safety net: if a newer worker is already installed, make it take over.
+    navigator.serviceWorker.getRegistration().then(function(reg){
+      if (reg && reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" });
+    }).catch(function(){});
+  }
+
+  window.mailDemoBack = function(){
+    if (!$('attViewer').hidden) {closeAttachment(); return true;}
+    if ($('accountView').classList.contains('open')) {closeAccount(); return true;}
+    if ($('drawer').classList.contains('open')) {closeDrawer(); return true;}
+    if ($('compose').classList.contains('open')) {closeCompose(); return true;}
+    if ($('contact').classList.contains('open')) {closeContact(); return true;}
+    if ($('detail').classList.contains('open')) {closeDetail(); return true;}
+    if (query || curFolder!=="Inbox") {query=""; $('search').value=""; curFolder="Inbox"; state.folder="Inbox"; save(); renderAll(); return true;}
+    return false;
+  };
+  renderAll();
+})();
+</script>
+</body>
+</html>
