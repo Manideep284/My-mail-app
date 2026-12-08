@@ -2,7 +2,7 @@
    Each thread keeps the full conversation so the detail view can show every
    message the way Gmail stacks them on a phone. */
 
-const ME = { name: "G. Manideep", email: "Manideep.24bce7730@vitapstudent.ac.in" };
+const ME = { name: "G Manideep", email: "manideep.24bce7730@vitapstudent.ac.in" };
 
 const ALL_STUDENTS = { name: "All Students VITAP", email: "allstudents@vitap.ac.in" };
 
@@ -78,16 +78,16 @@ VIT-AP University`
         from: "noreply.sdc",
         fromName: "Software Development Cell",
         email: "noreply.sdc@vitap.ac.in",
-        to: [{ name: "G. Manideep", email: ME.email }],
+        to: [{ name: "G Manideep", email: ME.email }],
         date: "",
         day: 0,
         h: "8:42 AM",
         time: "8:42 AM",
         avatar: "icons/senders/noreply.png",
-        toLine: "to G. Manideep",
+        toLine: "to G Manideep",
         body: `VTOP Login Verification — One-Time Password
 
-We received a request to sign in to your VTOP account (Manideep.24bce7730@vitapstudent.ac.in).
+We received a request to sign in to your VTOP account (manideep.24bce7730@vitapstudent.ac.in).
 
 Your one-time password is: 482193
 
@@ -119,13 +119,13 @@ VIT-AP University`
         from: "B S Chandana",
         fromName: "Sai Chandana Bolem",
         email: "saichandana.bolen@vitap.ac.in",
-        to: [{ name: "G. Manideep", email: ME.email }],
+        to: [{ name: "G Manideep", email: ME.email }],
         date: "",
         day: 0,
         h: "8:10 AM",
         time: "8:10 AM",
         avatar: "icons/senders/chandana.png",
-        toLine: "to G. Manideep",
+        toLine: "to G Manideep",
         body: `Dear mentees,
 
 The fourth mentor-mentee meeting for this semester will be held this Friday.
@@ -358,8 +358,8 @@ VIT-AP University`
     avatar: "icons/senders/noreply.png",
     unread: true,
     html: true,
-    toLine: "to G. Manideep",
-    to: [{ name: "me", email: "Manideep.24bce7730@vitapstudent.ac.in" }],
+    toLine: "to G Manideep",
+    to: [{ name: "me", email: "manideep.24bce7730@vitapstudent.ac.in" }],
     body: `VTOP Login Verification — One-Time Password Request
 
 Dear VITian,
@@ -429,8 +429,8 @@ I have also attached the time table for my semester for your info
 For the Following Winter Semester 26-27`,
     thread: [
       {
-        from: "G. Manideep",
-        fromName: "G. Manideep",
+        from: "G Manideep",
+        fromName: "G Manideep",
         email: ME.email,
         to: [{ name: "Sai Chandana Bolem", email: "saichandana.bolen@vitap.ac.in" }],
         date: "2 Dec 2026 at 2:36 PM",
@@ -442,20 +442,21 @@ For the Following Winter Semester 26-27`,
         ],
         body: `Dear Mam,
 
-I am writing to kindly request your permission to leave the college premises immediately after the completion of my classes. I travel a long distance from college to my home, and the bus routes available are not very optimal. It becomes difficult for me to reach home on time if I stay back beyond my class hours.
-
+As I am a day scholar, I kindly request your permission to leave the college premises every day after the completion of my scheduled classes.
 I have also attached the time table for my semester for your info
-For the Following Winter Semester 26-27`
+For the Following Winter Semester 26-27
+G Manideep
+24BCE7730`
       },
       {
         from: "B S Chandana",
         fromName: "Sai Chandana Bolem",
         email: "saichandana.bolen@vitap.ac.in",
-        to: [{ name: "G. Manideep", email: ME.email }],
+        to: [{ name: "G Manideep", email: ME.email }],
         date: "2 Dec 2026 at 2:41 PM",
         time: "2:41 PM",
         avatar: "icons/senders/chandana.png",
-        toLine: "to G. Manideep",
+        toLine: "to G Manideep",
         body: `Your Request is Approved
 
 Dr. B. SAI CHANDANA,
@@ -472,14 +473,14 @@ saichandana.bolen@vitap.ac.in`
   {
     from: "AWS Training & Certification - Delivered.",
     subj: "You're AWS Certified! Ready to add AI skills to your profile?",
-    prev: "Dear G. Manideep, Congratulations on earning your AWS Certification!",
+    prev: "Dear G Manideep, Congratulations on earning your AWS Certification!",
 
     day: 2,
     h: "11:05 AM",
     cat: "Updates",
     avatar: "icons/senders/aws.png",
     unread: false,
-    body: `Dear G. Manideep,
+    body: `Dear G Manideep,
 
 Congratulations on earning your AWS Certification!
 
@@ -914,11 +915,11 @@ const EXTRA = [
         from: "Rafael Gonzalez Macho (Classroom)",
         fromName: "Rafael Gonzalez Macho",
         email: "classroom-noreply@google.com",
-        to: [{ name: "G. Manideep", email: "Manideep.24bce7730@vitapstudent.ac.in" }],
+        to: [{ name: "G Manideep", email: "manideep.24bce7730@vitapstudent.ac.in" }],
         date: "25 Nov 2026 at 6:02 PM",
         time: "25 Nov",
         avatar: "icons/senders/rafael.png",
-        toLine: "to G. Manideep",
+        toLine: "to G Manideep",
         body: `Hola,
 
 Your notification settings for the class "FRL1004 - BASIC SPANISH - 2026-27" have been updated.
@@ -1249,7 +1250,7 @@ VIT-AP University, Amaravati`
   },  {
     from: "Google",
     subj: "Security alert",
-    prev: "A new sign-in on Windows Manideep.24bce7730@vitapstudent.ac.in",
+    prev: "A new sign-in on Windows manideep.24bce7730@vitapstudent.ac.in",
 
     day: 2,
     h: "8:12 PM",
@@ -1262,14 +1263,14 @@ VIT-AP University, Amaravati`
         from: "Google",
         fromName: "Google",
         email: "no-reply@accounts.google.com",
-        to: [{ name: "G. Manideep", email: "Manideep.24bce7730@vitapstudent.ac.in" }],
+        to: [{ name: "G Manideep", email: "manideep.24bce7730@vitapstudent.ac.in" }],
         date: "24 Nov 2026 at 8:12 PM",
         time: "24 Nov",
         avatar: "icons/senders/google_g.png",
-        toLine: "to G. Manideep",
+        toLine: "to G Manideep",
         body: `A new sign-in on Windows
 
-Manideep.24bce7730@vitapstudent.ac.in
+manideep.24bce7730@vitapstudent.ac.in
 Your Google Account was just signed in to from a new Windows device. You're getting this email to make sure it was you.
 
 Device: Windows
