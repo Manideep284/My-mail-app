@@ -410,12 +410,12 @@ VIT-AP University`
   {
     from: "Ajith Jubilson",
     subj: "Reg: Mentee Leave Permission",
-    prev: "Dear Mam, I am writing to kindly request your permission to leave the college premises immediately after the completion of my classes…",
+    prev: "Dear Sir, I am writing to kindly request your permission to leave the college premises immediately after the completion of my classes…",
 
     day: 1,
     h: "2:41 PM",
     cat: "Primary",
-    avatar: "icons/senders/chandana.png",
+    avatar: "icons/senders/ajith.svg",",
     attach: "Timetable 1.jpeg",
     unread: false,
     important: false,
