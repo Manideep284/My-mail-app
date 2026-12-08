@@ -408,7 +408,7 @@ VIT-AP University`
 
   /* 5 — Mentee leave permission (thread with attachments) */
   {
-    from: "B S Chandana",
+    from: "Ajith Jubilson",
     subj: "Reg: Mentee Leave Permission",
     prev: "Dear Mam, I am writing to kindly request your permission to leave the college premises immediately after the completion of my classes…",
 
@@ -432,15 +432,15 @@ For the Following Winter Semester 26-27`,
         from: "G Manideep",
         fromName: "G Manideep",
         email: ME.email,
-        to: [{ name: "Sai Chandana Bolem", email: "saichandana.bolen@vitap.ac.in" }],
+        to: [{ name: "Ajith Jubilson", email: "ajith.jubilson@vitap.ac.in" }],
         date: "2 Dec 2026 at 2:36 PM",
         time: "2:36 PM",
         avatar: "icons/me-avatar.png",
-        toLine: "to B S Chandana",
+        toLine: "to Ajith Jubilson",
         attachments: [
           { name: "Timetable 1.jpeg", src: "icons/timetable.jpeg" }
         ],
-        body: `Dear Mam,
+        body: `Dear Sir,
 
 As I am a day scholar, I kindly request your permission to leave the college premises every day after the completion of my scheduled classes.
 I have also attached the time table for my semester for your info
@@ -449,9 +449,9 @@ G Manideep
 24BCE7730`
       },
       {
-        from: "B S Chandana",
-        fromName: "Sai Chandana Bolem",
-        email: "saichandana.bolen@vitap.ac.in",
+        from: "Ajith Jubilson",
+        fromName: "Ajith Jubilson",
+        email: "ajith.jubilson@vitap.ac.in",
         to: [{ name: "G Manideep", email: ME.email }],
         date: "2 Dec 2026 at 2:41 PM",
         time: "2:41 PM",
@@ -459,12 +459,11 @@ G Manideep
         toLine: "to G Manideep",
         body: `Your Request is Approved
 
-Dr. B. SAI CHANDANA,
+Dr.Ajith Jubilson ,
 Associate Professor Grade 2,
 School of Computer Science and Engineering(SCOPE),
 Vellore Institute of Technology, A.P. (VIT-AP) Amaravati.
-e-mail : bschandana@gmail.com,
-saichandana.bolen@vitap.ac.in`
+ajith.jubilson@vitap.ac.in`
       }
     ]
   },
