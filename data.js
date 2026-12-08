@@ -415,13 +415,13 @@ VIT-AP University`
     day: 1,
     h: "2:41 PM",
     cat: "Primary",
-    avatar: "icons/senders/ajith.svg",",
+    avatar: "icons/senders/aws.png",
     attach: "Timetable 1.jpeg",
     unread: false,
     important: false,
     starred: false,
     threaded: true,
-    body: `Dear Mam,
+    body: `Dear Sir,
 
 I am writing to kindly request your permission to leave the college premises immediately after the completion of my classes. I travel a long distance from college to my home, and the bus routes available are not very optimal. It becomes difficult for me to reach home on time if I stay back beyond my class hours.
 
