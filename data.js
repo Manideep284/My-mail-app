@@ -2,9 +2,9 @@
    Each thread keeps the full conversation so the detail view can show every
    message the way Gmail stacks them on a phone. */
 
-const ME = { name: "Sample student", email: "sample.student@example.invalid" };
+const ME = { name: "G Manideep", email: "manideep.24bce7730@vitapstudent.ac.in" };
 
-const ALL_STUDENTS = { name: "All Students VITAP", email: "allstudents@vitap.ac.in" };
+const ALL_STUDENTS = { name: "All Students VITAP", email: "manideep.24bce7730@vitapstudent.ac.in" };
 
 const SEED = [
   /* ---- today ---- */
@@ -429,9 +429,9 @@ I have also attached the time table for my semester for your info
 For the Following Winter Semester 26-27`,
     thread: [
       {
-        from: "sample student",
-        fromName: "Sample student",
-        email: ME.email,
+        from: "G Manideep",
+        fromName: "G Manideep",
+        email: manideep.24bce7730@vitapstudent.ac.in,
         to: [{ name: "Sai Chandana Bolem", email: "saichandana.bolen@vitap.ac.in" }],
         date: "2 Dec 2026 at 2:36 PM",
         time: "2:36 PM",
