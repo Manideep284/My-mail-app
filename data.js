@@ -455,7 +455,7 @@ G Manideep
         to: [{ name: "G Manideep", email: ME.email }],
         date: "2 Dec 2026 at 2:41 PM",
         time: "2:41 PM",
-        avatar: "icons/senders/chandana.png",
+        avatar: "icons/senders/aws.png",
         toLine: "to G Manideep",
         body: `Your Request is Approved
 
