@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Gmail layout demo</title>
+<title>My Mail</title>
 
 <!-- iOS Home Screen app mode -->
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -765,7 +765,7 @@
 <!-- Drawer -->
 <div class="scrim" id="scrim"></div>
 <div class="drawer" id="drawer">
-  <div class="dhead"><span class="gm">Gmail demo</span></div>
+  <div class="dhead"><span class="gm">My Mail</span></div>
   <div class="dlist" id="dlist"></div>
 </div>
 
@@ -1197,7 +1197,7 @@
     var _dateTxt = _md ? longDate(_md) : msg.date;
     if (_dateTxt) rows += '<div class="drow"><div class="lbl">Date</div><div class="val"><span class="e">'+esc(_dateTxt)+'</span></div></div>';
     rows += '<div class="enc"><div class="lock"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17 9V7a5 5 0 0 0-10 0v2H5.5A1.5 1.5 0 0 0 4 10.5v9A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 18.5 9H17Zm-8 0V7a3 3 0 0 1 6 0v2H9Z"></path></svg></div>'+
-      '<div class="txt"><span>Sample message — no live email transport</span><a href="https://support.google.com/mail/answer/6337426" target="_blank" rel="noopener">Learn more</a></div></div>';
+      '<div class="txt"><span>no standard encryption</span><a href="https://support.google.com/mail/answer/6337426" target="_blank" rel="noopener">Learn more</a></div></div>';
     return '<div class="mdetails">'+rows+'</div>';
   }
 
@@ -1259,8 +1259,8 @@
         { t: "Reminder2: Last Call - Mentor-Mentee Meeting", d: "Oct 3" },
         { t: "Reminder: Last Call - Mentor-Mentee Meeting", d: "Sep 29" }
       ]},
-    "sample student": { name: "Sample student", email: ME.email,
-      avatar: "icons/me-avatar.png", me: false, sub: "Sample account", recent: [] }
+    "Manideep": { name: "Manideep", email: ME.email,
+      avatar: "icons/me-avatar.png", me: false, sub: "VIT-AP Student", recent: [] }
   };
 
   function gmailM(){
