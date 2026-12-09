@@ -1588,7 +1588,7 @@
   $("archBtn").onclick = archive;
   $("delBtn").onclick = trash;
   $("unreadBtn").onclick = markUnread;
-  $("moreBtn").onclick = function(){ toast("More actions"); };
+  $("moreBtn").onclick = function(){     var m = state.mails.find(x => x.id === openId);      if(m && m.trash){         if(confirm("Restore this email to Inbox?")){             m.trash = false;             m.archived = false;             m.sent = false;             save();             closeDetail();             renderAll();             toast("Moved to Inbox");         }     } else {         toast("More actions");     } };
   $("composeBtn").onclick = function(){ openCompose(); };
   $("cancelBtn").onclick = closeCompose;
   $("sendBtn").onclick = send;
