@@ -442,7 +442,7 @@ For the Following Winter Semester 26-27`,
         ],
         body: `Dear Sir,
 
-As I am a day scholar, I kindly request your permission to leave the college premises every day after the completion of my scheduled classes.
+As I am a day scholar,  I kindly request your permission to leave the college premises every day after the completion of my scheduled classes.
 I have also attached the time table for my semester for your info
 For the Following Winter Semester 26-27
 G Manideep
